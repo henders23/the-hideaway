@@ -14,5 +14,7 @@ public/models/world_lm.png
 # capture tools that need a private capture kit
 tools/*
 !tools/pack.mjs
+!tools/make_layout.py
+!tools/layout_base.json
 .DS_Store
 .claude/

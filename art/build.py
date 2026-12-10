@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import importlib, kit
 importlib.reload(kit)
-from kit import petals, rock_stack, rock_arch, Mesh, lathe, box, ring_map, line_map, strip_wall, arch_samples, tube, blob, frame, shade
+from kit import petals, rock_stack, rock_arch, rock_skin, Mesh, lathe, box, ring_map, line_map, strip_wall, arch_samples, tube, blob, frame, shade, LIME_A
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def opt(k, d=None):
@@ -18,7 +18,7 @@ def opt(k, d=None):
 
 L = json.load(open(os.path.join(ROOT, 'src', 'layout.json')))
 PAD = L['pad']; BOTTOM = -(PAD + 0.35)          # everything standing in the water goes a little into the sand
-def node(n): return (L[n]['x'], -L[n]['z'])
+def node(n): return (L[n]['x'], -L[n]['z']) if isinstance(n, str) else (n[0], -n[1])
 
 # ---------- colours (linear) ----------
 STONE = (0.83, 0.77, 0.665, 0.0); STONE_D = (0.71, 0.645, 0.54, 0.0); STONE_L = (0.89, 0.84, 0.75, 0.0)
@@ -323,7 +323,9 @@ def main_pavilion(m, det, veg):
     for a, sgn in ((radians(158), -1), (radians(190), 1)):
         sector_cap(m, c, R, R + 0.84, zt, zt + 0.25, a, sgn, STONE); sector_cap(m, c, R, R + 0.42, zt + 0.25, zt + 0.5, a, sgn, STONE)
     n0 = len(m.v); nd0 = len(det.v)
-    balustrade(m, det, ring_map((0, 0), Rt - 0.24, TE0), (Rt - 0.24) * (TE1 - TE0), zt, post_every=2.6)
+    tg = radians(P.get('terraceGap', 999)); tgw = 0.10
+    for ta, tb in ((TE0, tg - tgw), (tg + tgw, TE1)) if TE0 < tg < TE1 else ((TE0, TE1),):
+        balustrade(m, det, ring_map((0, 0), Rt - 0.24, ta), (Rt - 0.24) * (tb - ta), zt, post_every=2.6)
     for a, sgn in ((TE0, -1),):          # (the other end is the stair's cheek wall)
         d = (cos(a), sin(a)); balustrade(m, det, line_map((d[0] * (R + 0.25) + sgn * 0.24 * d[1], d[1] * (R + 0.25) - sgn * 0.24 * d[0]), d), Rt - R - 0.66, zt, post_every=2.2, posts=(True, False))
     # the deck's own rail, open at the bridge, the stairs and the terrace steps
@@ -368,6 +370,7 @@ def small_pavilion(m, det, veg, name, seed, toward):
         if i == 10: return tile(j, 1, seed) if j % 2 else GOLD
         return var(STONE if (i < 11 or (j // 4) % 2) else STONE_D, hsh(i, j // 3, seed), 0.045)
     lathe(m, prof, 72, col, center=c)
+    toward = list(toward) + [tuple(q) for q in L.get('pavGaps', {}).get(name, [])]
     angs = [atan2(node(t)[1] - c[1], node(t)[0] - c[0]) for t in toward]
     half = math.asin(min(0.99, (L['bridgeWidth'] / 2 + 0.25) / R))
     n0, nd0 = len(m.v), len(det.v)
@@ -410,6 +413,7 @@ def tower(m, det, veg, toward):
     n0, nd0 = len(m.v), len(det.v)
     balustrade(m, det, ring_map((0, 0), rs + 0.72, 0.0), 2 * pi * (rs + 0.72), zb, h=0.72, post_every=1.9, balls=False, posts=(True, False))
     half = math.asin(min(0.99, (L['bridgeWidth'] / 2 + 0.25) / R)); angs = [atan2(node(t)[1] - c[1], node(t)[0] - c[0]) for t in toward]
+    angs += [atan2(-q[1] - c[1], q[0] - c[0]) for q in L.get('pavGaps', {}).get('tower', [])]
     for a0, span in arc_gaps([(a, half) for a in angs]):
         balustrade(m, det, ring_map((0, 0), R - 0.22, a0), (R - 0.22) * span, deck, h=0.74, post_every=2.2)
     shift(m, n0, c); shift(det, nd0, c)
@@ -446,6 +450,111 @@ def bridge(m, det, a, b, seed):
             for f in q: m.face([vs[i] for i in f], stone(k, side, seed))
             m.face([vs[3], vs[5], vs[4]] if side < 0 else [vs[3], vs[4], vs[5]], STONE_L)
     return length
+
+
+
+# ---------- the island's additions: platforms, stepping stones, caves ----------
+def platform(m, det, veg, P, seed):
+    """A round stone landing: a plinth in the water, a tiled band, a paved top and a balustrade open where paths arrive."""
+    c = (P['x'], -P['z']); R = P['R']; deck = P['deck']
+    prof = [(R + 0.45, BOTTOM), (R + 0.45, 0.10), (R + 0.25, 0.14), (R + 0.25, deck - 0.36), (R + 0.03, deck - 0.32), (R + 0.03, deck - 0.12), (R, deck - 0.10), (R + 0.08, deck - 0.06), (R + 0.08, deck), (R - 0.5, deck), (1.0, deck), (0.0, deck)]
+    def col(i, j):
+        if i == 4: return GOLD if j % 5 == 0 else tile(j, 0, seed)
+        if i == 9: return tile(j, 1, seed) if j % 2 else GOLD
+        return var(STONE if (i < 10 or (j // 4) % 2) else STONE_D, hsh(i, j // 3, seed), 0.045)
+    lathe(m, prof, 64, col, center=c)
+    angs = [atan2(-q[1] - c[1], q[0] - c[0]) for q in P.get('open', [])]
+    half = math.asin(min(0.99, 0.95 / R)); n0, nd0 = len(m.v), len(det.v)
+    for a0, span in arc_gaps([(a, half) for a in angs]):
+        balustrade(m, det, ring_map((0, 0), R - 0.22, a0), (R - 0.22) * span, deck, h=0.74, post_every=2.2)
+    shift(m, n0, c); shift(det, nd0, c)
+    rnd = random.Random(seed)
+    for k in range(2):
+        a = rnd.uniform(0, 2 * pi)
+        if any(abs((a - b + pi) % (2 * pi) - pi) < half + 0.4 for b in angs): a += 1.2
+        x, y = c[0] + (R - 0.6) * cos(a), c[1] + (R - 0.6) * sin(a); zp = pot(m, x, y, deck, 0.32, 0.46, seed + k)
+        (cypress(veg, x, y, zp, 3.0, 0.34, seed + 10 + k) if k == 0 else shrub(veg, x, y, zp, 0.55, seed + 20 + k))
+
+
+def stones(m, pts, top, seed, gap=1.75, r=0.52):
+    """Round stepping stones along a path: plinths of stone with a band of tile at the waterline, a little off line."""
+    P = [Vector((p[0], -p[1])) for p in pts]; rnd = random.Random(seed); out = []
+    for i in range(len(P) - 1):
+        a, b = P[i], P[i + 1]; d = (b - a).length; n = max(1, int(round(d / gap)))
+        for k in range(n + (1 if i == len(P) - 2 else 0)):
+            q = a.lerp(b, k / n); out.append(q)
+    for k, q in enumerate(out):
+        side = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.10; rr = r * rnd.uniform(0.92, 1.12); h = top + rnd.uniform(-0.02, 0.02)
+        prof = [(rr + 0.22, BOTTOM), (rr + 0.22, -0.10), (rr + 0.12, 0.0), (rr + 0.12, 0.13), (rr + 0.02, 0.16), (rr + 0.02, h - 0.05), (rr - 0.04, h), (0.0, h)]
+        lathe(m, prof, 18, lambda i, j, kk=k: (tile(j, kk, seed) if i == 3 else (GOLD if i == 4 and j % 6 == 0 else var(STONE_L if i >= 6 else STONE, hsh(kk, j // 3, seed), 0.05))), center=(q.x + side.x, q.y + side.y))
+
+
+def cave(rock, veg, C, seed):
+    """A passage through rock along a spine of nodes [x, z, half-width, height]: a rough inner vault you walk under,
+    a thick outer hull that stands out of the lagoon like the other stacks, rims at both mouths and a sandy floor."""
+    N = C['nodes']; T = C.get('thick', 2.6); FLOOR = 0.25; n = 30
+    S = []
+    for i in range(len(N) - 1):
+        a, b = N[i], N[i + 1]; d = math.hypot(b[0] - a[0], b[1] - a[1]); k = max(2, int(d / 0.65))
+        for q in range(k): t = q / k; S.append([a[j] + (b[j] - a[j]) * t for j in range(4)])
+    S.append(list(N[-1]))
+    for _ in range(3):      # soften the changes of width
+        S = [S[0]] + [[(S[i - 1][j] + 2 * S[i][j] + S[i + 1][j]) / 4 if j >= 2 else S[i][j] for j in range(4)] for i in range(1, len(S) - 1)] + [S[-1]]
+    pos = [Vector((s[0], -s[1], FLOOR)) for s in S]
+    def frame_at(i):
+        d = (pos[min(i + 1, len(pos) - 1)] - pos[max(i - 1, 0)]); d.z = 0; d.normalize(); side = Vector((-d.y, d.x, 0)); return d, side
+    def ring(i, w, h, below):
+        d, side = frame_at(i); c = pos[i]; out = []
+        for j in range(n):
+            ph = 2 * pi * j / n; cx, sz = cos(ph), sin(ph)
+            z = FLOOR + h * (sz ** 0.85) if sz >= 0 else FLOOR + below * (-sz)
+            out.append(c + side * (cx * w) + Vector((0, 0, z - FLOOR)))
+        return out, d
+    def make(scale_w, scale_h, add, below, inward, green_z, R, sd):
+        rings, cs = [], []
+        for i, s in enumerate(S):
+            r_, d = ring(i, s[2] * scale_w + add, s[3] * scale_h + add, below); rings.append(r_); cs.append(pos[i] + Vector((0, 0, 0.0)))
+        # winding: outer faces must face away from the spine, inner ones toward it
+        a, b = rings[0][1] - rings[0][0], rings[1][0] - rings[0][0]; nrm = a.cross(b); outward = (rings[0][0] - cs[0]).dot(nrm) > 0
+        rev = outward == inward
+        if rev: rings = [list(reversed(r_)) for r_ in rings]
+        base = len(rock.v)
+        rock_skin(rock, rings, cs, sd, R, max(s[3] for s in S) + add, green_z, rough=0.8)
+        return base, rev
+    bi, ri = make(1.0, 1.0, 0.0, -1.6, True, 1e9, 1.7, seed)
+    bo, ro = make(1.0, 1.0, T, BOTTOM - FLOOR, False, max(s[3] for s in S) * 0.55 + T * 0.5, 3.2, seed + 1)
+    nr = len(S)
+    for end in (0, nr - 1):     # rims: join the vault to the hull at each mouth
+        for j in range(n):
+            j2 = (j + 1) % n; I = lambda q: (n - 1 - q) if ri else q; O = lambda q: (n - 1 - q) if ro else q
+            a, b = bi + end * n + I(j), bi + end * n + I(j2); c_, d_ = bo + end * n + O(j2), bo + end * n + O(j)
+            colr = (LIME_A[0] * 0.8, LIME_A[1] * 0.8, LIME_A[2] * 0.8, 0.0)
+            rock.face([a, b, c_, d_] if end == 0 else [d_, c_, b, a], colr, True)
+    # the floor: damp sand, paler down the middle where people walk; one sheet of shared points so the light runs smoothly
+    sand = (0.62, 0.53, 0.38, 0.0); damp = (0.42, 0.36, 0.26, 0.0); cols = [damp, sand, sand, damp]
+    rows = []
+    for i in range(nr):
+        d, sd_ = frame_at(i); w = S[i][2] + 0.4
+        rows.append([rock.vert(pos[i] + sd_ * (f * w) + Vector((0, 0, 0.002))) for f in (-1.0, -0.35, 0.35, 1.0)])
+    for i in range(nr - 1):
+        for j in range(3):
+            q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            rock.face(list(reversed(q)), [cols[j], cols[j + 1], cols[j + 1], cols[j]], True)
+    # green on top of the hull and creeper over the mouths
+    rnd = random.Random(seed)
+    for i in range(0, nr, 6):
+        s = S[i]; top = s[3] + T * 0.85
+        shrub(veg, pos[i].x + rnd.uniform(-0.8, 0.8), pos[i].y + rnd.uniform(-0.8, 0.8), top, rnd.uniform(1.4, 2.2), seed * 50 + i, pinks=0.06, count=70, leaf_size=0.16, lumps=3)
+    for end in (0, nr - 1):
+        d, side = frame_at(end); s = S[end]; h = s[3] + T * 0.55
+        drape(veg, [pos[end] + side * (s[2] * f) + Vector((0, 0, h - FLOOR)) for f in (-1.1, -0.4, 0.4, 1.1)], seed * 3 + end, n=40, size=0.5, hang=1.6, col=leafy, heart=DARK_LEAF, leaf=0.14, per=16)
+
+def cave_lights(sc):
+    """Warm lanterns hung in the caves: lit in the bake so the rock round them glows."""
+    for o in [o for o in bpy.data.objects if o.name.startswith('cavelamp')]: bpy.data.objects.remove(o, do_unlink=True)
+    for k, (x, z, y, s) in enumerate(L.get('caveLamps', [])):
+        ld = bpy.data.lights.new('cavelamp%d' % k, 'POINT'); ld.energy = 85 * s; ld.color = (1.0, 0.58, 0.28); ld.shadow_soft_size = 0.25
+        o = bpy.data.objects.new('cavelamp%d' % k, ld); o.location = (x, -z, y); sc.collection.objects.link(o)
 
 
 # ---------- the rocks of the lagoon ----------
@@ -591,9 +700,13 @@ def build_all(sc):
     small_pavilion(m, det, veg, 'p1', 110, ['main', 'tower'])
     tower(m, det, veg, ['p1', 'p2'])
     small_pavilion(m, det, veg, 'p2', 130, ['tower'])
+    if 'p3' in L: small_pavilion(m, det, veg, 'p3', 150, [])
+    for k, P in enumerate(L.get('platforms', [])): platform(m, det, veg, P, 160 + k)
+    for k, (nm, pts) in enumerate(L.get('stones', {}).items()): stones(m, pts, L.get('stoneTop', 0.35), 170 + k)
     for k, (a, b) in enumerate((('main', 'p1'), ('p1', 'tower'), ('tower', 'p2'))): bridge(m, det, a, b, 140 + k)
     mat = albedo_material()
     rock = Mesh(); islets(rock, veg)
+    for k, C in enumerate(L.get('caves', [])): cave(rock, veg, C, 200 + k * 7)
     obs = {'arch': m.build('arch', cut_z=(0.0, -0.75)), 'det': det.build('det', 50), 'veg': veg.build('veg', 80), 'rock': rock.build('rock', 44, cut_z=(0.0,))}
     obs['boat_saffron'] = boat('boat_saffron', (0.95, 0.50, 0.08, 0.0), (0.03, 0.25, 0.45, 0.0)); obs['boat_coral'] = boat('boat_coral', (0.90, 0.20, 0.20, 0.0), (0.75, 0.50, 0.12, 0.0))
     for o in obs.values(): o.data.materials.append(mat)
@@ -613,7 +726,7 @@ def preview(sc, obs, path, cam_pos=(31.0, -51.0, 9.9), cam_at=(22.0, 6.0, 3.6), 
 
 
 if __name__ == '__main__':
-    t0 = time.time(); sc = reset(); obs = build_all(sc); light_rig(sc)
+    t0 = time.time(); sc = reset(); obs = build_all(sc); light_rig(sc); cave_lights(sc)
     print('built in %.1f s' % (time.time() - t0))
     if opt('--preview'):
         p = opt('--preview'); preview(sc, obs, p)

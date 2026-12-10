@@ -351,13 +351,19 @@ export function makeSea(renderer, { sunDir, sunColor, waves, depthMap }) {
     // 1. shadow sheet (layer 1 = whatever stands in or floats on the water). Only the boats move, and slowly, so
     //    the sheet is drawn again every sixth frame
     const sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-    if (sheetAge++ % 6 === 0) {
+    if (sheetAge++ % (update.sheetEvery || 6) === 0) {
       scene.overrideMaterial = silhouette;
       renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(shadowRT); renderer.clear(); renderer.render(scene, shadowCam);
       scene.overrideMaterial = null;
     }
 
-    // 2. mirror image about the water plane
+    // 2. mirror image about the water plane (left out on the light setting: the water then mirrors only the sky)
+    if (update.noMirror) {
+      if (!update.cleared) { renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(reflRT); renderer.clear(); update.cleared = true; }
+      renderer.shadowMap.autoUpdate = sm; scene.background = bg; hide.forEach((o, i) => { o.visible = vis[i]; });
+      renderer.setRenderTarget(prev); renderer.setClearColor(clear, prevA); return;
+    }
+    update.cleared = false;
     v3a.copy(camera.position); v3a.y = -v3a.y;
     rot.extractRotation(camera.matrixWorld);
     v3b.set(0, 0, -1).applyMatrix4(rot).add(camera.position); v3b.y = -v3b.y; // mirrored look-at point

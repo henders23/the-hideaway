@@ -9,6 +9,8 @@ import L from './layout.json';
 export const LAYOUT = L;
 const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const SPINE = [L.main, L.p1, L.tower, L.p2];
+// the island's other built pads: the hidden lagoon's pavilion and the round landings
+const PADS = [...(L.p3 ? [L.p3] : []), ...(L.platforms || []).map((p) => ({ x: p.x, z: p.z, clear: p.R + 3 }))];
 
 function distSeg(x, z, a, b) {
   const vx = b.x - a.x, vz = b.z - a.z, wx = x - a.x, wz = z - a.z;
@@ -21,6 +23,7 @@ export function builtDistance(x, z) {
   let s = Infinity;
   for (let i = 0; i < SPINE.length - 1; i++) s = Math.min(s, distSeg(x, z, SPINE[i], SPINE[i + 1]) - 4.5);
   for (const n of SPINE) s = Math.min(s, Math.hypot(x - n.x, z - n.z) - n.clear);
+  for (const n of PADS) s = Math.min(s, Math.hypot(x - n.x, z - n.z) - n.clear);
   return s;
 }
 
@@ -30,6 +33,8 @@ for (const I of L.islets) {
   if (I.kind === 'arch') { FEET.push({ x: I.x - I.span, z: I.z, R: I.R, H: I.H * 0.8, big: 1 }, { x: I.x + I.span, z: I.z, R: I.R, H: I.H * 0.8, big: 1 }, { x: I.x, z: I.z, R: I.R * 0.9, H: I.H, big: 0, air: 1 }); }
   else FEET.push({ x: I.x, z: I.z, R: I.R, H: I.H, big: I.kind === 'stack' ? 1 : 0 });
 }
+// the caves' hulls stand in the water like low stacks along their spines
+for (const C of L.caves || []) for (const [x, z, w, h] of C.nodes) FEET.push({ x, z, R: w + (C.thick || 2.6), H: h + (C.thick || 2.6), big: 0, cave: 1 });
 
 function barHeight(x, z) { // the far sand bar: > 0 above the water
   const B = L.bar, c = Math.cos(B.turn), s = Math.sin(B.turn), lx = (x - B.x) * c + (z - B.z) * s, lz = -(x - B.x) * s + (z - B.z) * c;

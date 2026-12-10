@@ -7,7 +7,9 @@ import numpy as np
 
 
 def only(ob):
-    for o in bpy.context.view_layer.objects: o.select_set(False)
+    bpy.context.view_layer.update()
+    for o in bpy.context.view_layer.objects:
+        if o: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
 
 
@@ -79,7 +81,8 @@ def run(sc, obs, size, samples, ROOT, cycles):
     for b in boats: b.hide_render = False
 
     # ---- write ----
-    for o in bpy.context.view_layer.objects: o.select_set(o in (arch, det, veg, rock) or o in boats)
+    for o in bpy.context.view_layer.objects:
+        if o: o.select_set(o in (arch, det, veg, rock) or o in boats)
     for o in (arch, det, veg, rock, *boats): o.data.materials.clear()
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     kw = dict(filepath=os.path.join(out, 'world_raw.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_materials='NONE',

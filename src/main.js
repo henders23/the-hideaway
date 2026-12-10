@@ -1,224 +1,327 @@
 import * as THREE from 'three';
-import { loader } from './ta-loader.js';
+import { loader } from './loader.js';
 import { makeSound } from './sound.js';
 import { makeWaves } from './waves.js';
 import { makeSky, makeClouds, makeEnvironment } from './sky.js';
 import { makeSea } from './sea.js';
-import { LAYOUT, FEET, makeDepthMap, makeBarGeometry, seaDepth } from './world.js';
+import { LAYOUT as L, makeDepthMap, makeBarGeometry } from './world.js';
 import { loadWorld } from './stone.js';
 import { makeLife } from './life.js';
 import { makePost } from './post.js';
+import { makeWalk } from './island.js';
+import { makeExhibits } from './exhibits.js';
+import { ITEMS } from './items.js';
+import { AREAS, ORDER, POSTS } from './guides.js';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) && Q.get(k) !== '' && !Number.isNaN(Number(Q.get(k))) ? Number(Q.get(k)) : d);
-const DEG = Math.PI / 180;
+const $ = (s) => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EYE = 1.62;
 
-const canvas = document.getElementById('c');
+const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
-renderer.setClearColor(0x0a3fb0, 1);
-
-const sunDir = new THREE.Vector3(...LAYOUT.sun).normalize();
-const sunColor = new THREE.Color(1.0, 0.965, 0.9);
-
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x0a3fb0, 1);
+const sunDir = new THREE.Vector3(...L.sun).normalize(), sunColor = new THREE.Color(1.0, 0.965, 0.9);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 30000);
+const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.12, 30000); camera.rotation.order = 'YXZ';
+
+// ---- what has been found (kept in this browser only) ----
+const KEY = 'hideaway.v1';
+const state = (() => { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); return { found: new Set(s.found || []), seen: new Set(s.seen || []), revealed: !!s.revealed }; } catch { return { found: new Set(), seen: new Set(), revealed: false }; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ found: [...state.found], seen: [...state.seen], revealed: state.revealed })); } catch { /* storage may be off */ } };
 
 async function start() {
   loader.progress(0.06);
   const waves = makeWaves(renderer, sunDir);
   const sky = makeSky(sunDir); sky.dome.scale.setScalar(9000); scene.add(sky.dome);
-  const cloudRing = await makeClouds(renderer, sunDir, (f) => loader.progress(0.08 + 0.42 * f)), clouds = cloudRing.group; scene.add(clouds);
-  scene.environment = makeEnvironment(renderer, sunDir, clouds); scene.environmentIntensity = num('env', 0.6);
-  const sun = new THREE.DirectionalLight(sunColor, num('sun', 5.6)); sun.position.copy(sunDir).multiplyScalar(40); scene.add(sun, sun.target); // for what moves (boats, palms); the stone carries baked light
-
+  const cloudRing = await makeClouds(renderer, sunDir, (f) => loader.progress(0.08 + 0.4 * f)), clouds = cloudRing.group; scene.add(clouds);
+  scene.environment = makeEnvironment(renderer, sunDir, clouds); scene.environmentIntensity = 0.6;
+  const sun = new THREE.DirectionalLight(sunColor, 5.0); sun.position.copy(sunDir).multiplyScalar(40); scene.add(sun, sun.target);
   const depthMap = makeDepthMap();
   const sea = makeSea(renderer, { sunDir, sunColor, waves, depthMap });
-  sea.shared.uPano.value = cloudRing.state.pano; sea.shared.uDebug.value = num('debug', 0); if (Q.has('nosurf')) sea.surface.visible = false;
-  scene.add(sea.floor, sea.surface);
+  sea.shared.uPano.value = cloudRing.state.pano; scene.add(sea.floor, sea.surface);
   const barSand = new THREE.Mesh(makeBarGeometry(), sea.sandMat); barSand.frustumCulled = false; barSand.renderOrder = -1; scene.add(barSand);
-  loader.progress(0.55);
-
-  const world = await loadWorld({ scene, sea, renderer, sunDir, sunColor, onProgress: (f) => loader.progress(0.55 + 0.35 * f), skip: Q.has('nomodels') });
+  loader.progress(0.52); loader.message('Setting the stone…');
+  const world = await loadWorld({ scene, sea, renderer, sunDir, sunColor, onProgress: (f) => loader.progress(0.52 + 0.32 * f) });
   const life = makeLife({ scene, sea, waves, world, sunDir });
+  loader.message('Hanging the pictures…');
+  await document.fonts.load('40px Marcellus').catch(() => {}); await document.fonts.load('700 20px Manrope').catch(() => {});
+  const ex = makeExhibits({ scene, L, ITEMS, AREAS, POSTS, waves });
+  const walk = makeWalk(L);
   loader.progress(0.92);
-  const sound = makeSound({ camera, layout: LAYOUT, fallFoot: life.fall.foot || null, fallHeight: ((LAYOUT.islets || []).find((q) => q.fall) || {}).H || 0 });
-  await new Promise((r) => setTimeout(r, 30)); sound.prepare();        // (the pause lets the bar paint first)
-  const snd = document.getElementById('snd');
-  const showSound = () => { snd.setAttribute('aria-pressed', String(!sound.muted)); snd.title = sound.muted ? 'Sound is off' : 'Sound is on'; };
+  const sound = makeSound({ camera, layout: L, fallFoot: life.fall.foot || null, fallHeight: ((L.islets || []).find((q) => q.fall) || {}).H || 0 });
+  await new Promise((r) => setTimeout(r, 30)); sound.prepare();
+  const snd = $('#snd'), showSound = () => { snd.setAttribute('aria-pressed', String(!sound.muted)); snd.textContent = sound.muted ? 'Sound off' : 'Sound on'; };
   snd.addEventListener('click', () => { sound.setMuted(!sound.muted); showSound(); });
+  const post = makePost(renderer), grade = post.grade; grade.uniforms.uSat.value = 1.08; grade.uniforms.uBloom.value = 0.36;
   loader.progress(0.97);
 
-  const post = makePost(renderer), grade = post.grade;
-  grade.uniforms.uExposure.value = num('exp', 1.0); grade.uniforms.uSat.value = num('sat', 1.08); grade.uniforms.uBloom.value = num('bloom', 0.42);
-  if (Q.has('nobloom')) post.bloom = false; if (Q.has('noaa')) grade.uniforms.uAA.value = 0; if (Q.has('nofloor')) sea.floor.visible = false;
-
-  // ---- view: a held arc in front of the pavilions; the point looked at slides with the distance ----
-  const HOME = { az: -18, el: 8.5, dist: 74 };
-  const view = { az: num('az', HOME.az) * DEG, el: num('el', HOME.el) * DEG, dist: num('dist', HOME.dist), vaz: 0, vel: 0, target: new THREE.Vector3(), fit: 1, tall: 0, pivot: null };
-  const LIM = { az: [-78 * DEG, 96 * DEG], el: [1.2 * DEG, 52 * DEG], dist: [24, 150] };
-  const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
-  let pr = 1; const quality = { cap: num('cap', 3.0e6), slow: 0, n: 0, last: 0 };
+  // ---- quality: no reflections and a pixel budget to start with; up if the machine is quick, down if it struggles ----
+  const quality = { cap: num('cap', 2.2e6), mirror: Q.has('mirror'), bloom: !Q.has('nobloom'), gaps: [], tuned: Q.has('cap') || Q.has('mirror') };
+  sea.update.noMirror = !quality.mirror; sea.update.sheetEvery = 24; post.bloom = quality.bloom;
   function resize() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    pr = num('px', Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(quality.cap / (w * h))));
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), pr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(quality.cap / (w * h)));
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
-    const dw = renderer.domElement.width, dh = renderer.domElement.height;
-    post.setSize(dw, dh); sea.setSize(dw * 0.8, dh * 0.8);
-    const aspect = w / h; camera.aspect = aspect;
-    // a wide window sees the whole chain of pavilions; a narrow one widens the lens and steps back a little
-    const hfov = 64 * DEG, v = Math.min(62, Math.max(30, (2 * Math.atan(Math.tan(hfov / 2) / aspect)) / DEG));
-    view.tall = Math.min(1, Math.max(0, (1.25 - aspect) / 0.65));   // an upright phone cannot hold the whole chain: it opens closer, on the main pavilion
-    view.fit = Math.min(1.3, Math.max(1, Math.tan(hfov / 2) / (aspect * Math.tan((v * DEG) / 2)))) * (1 - 0.42 * view.tall);
-    camera.fov = num('fov', v); camera.updateProjectionMatrix();
+    const dw = renderer.domElement.width, dh = renderer.domElement.height; post.setSize(dw, dh); sea.setSize(dw * 0.8, dh * 0.8);
+    camera.aspect = w / h; camera.fov = w / h < 1 ? 72 : 62; camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas); resize();
-
-  const sway = { on: !Q.has('still') };
-  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), eyeT = new THREE.Vector3(), aimT = new THREE.Vector3();
-  // looking around: an arc about a point. At first the point slides with the distance (close in: the main pavilion;
-  // further out: the whole chain); after the tour is stopped it is whatever the camera was looking at
-  function orbitPose(t, pos, look) {
-    const az = view.az + (sway.on ? 1.1 * DEG * Math.sin(t * 0.11) : 0), el = view.el + (sway.on ? 0.25 * DEG * Math.sin(t * 0.083 + 1) : 0);
-    let d = view.dist;
-    if (view.pivot) look.copy(view.pivot);
-    else { d *= view.fit; const k = Math.min(1, Math.max(0, (view.dist - LIM.dist[0]) / (HOME.dist - LIM.dist[0]))) * (1 - 0.9 * view.tall);
-      look.set(num('tx', 4 + 18 * k - 4.5 * view.tall), num('ty', 4.2 - 1.2 * k), num('tz', -1 - 6 * k)); }
-    pos.set(look.x + d * Math.sin(az) * Math.cos(el), Math.max(0.6, look.y + d * Math.sin(el)), look.z + d * Math.cos(az) * Math.cos(el));
-    for (const f of FEET) { const dx = pos.x - f.x, dz = pos.z - f.z, q = Math.hypot(dx, dz), keep = f.R * 1.35 + 2.5; // never inside a rock
-      if (q < keep && pos.y < f.H + 6 && !f.air) { pos.x = f.x + (dx / (q || 1)) * keep; pos.z = f.z + (dz / (q || 1)) * keep; } }
+  function tune(gap) {
+    if (quality.tuned) return; quality.gaps.push(gap); if (quality.gaps.length < 150) return;
+    const g = quality.gaps.sort((a, b) => a - b)[Math.floor(quality.gaps.length / 2)]; quality.gaps = [];
+    if (g > 24 && quality.cap > 0.9e6) { quality.cap = Math.max(0.9e6, quality.cap * 0.75); resize(); if (quality.cap <= 1.2e6 && quality.bloom) { quality.bloom = false; post.bloom = false; } }
+    else if (g < 11 && !quality.mirror) { quality.mirror = true; sea.update.noMirror = false; quality.tuned = true; }
+    else if (g <= 24) quality.tuned = true;
   }
 
-  // ---- the tour: one slow loop through the lagoon. [where the camera is], [what it looks at] ----
-  const HP = new THREE.Vector3(), HL = new THREE.Vector3(); { const sw = sway.on; sway.on = false; orbitPose(0, HP, HL); sway.on = sw; }
-  const STOPS = [
-    [[HP.x, HP.y, HP.z], [HL.x, HL.y, HL.z]],            // the opening view
-    [[7, 6.5, 44], [6, 4, 0]],                           // down toward the steps
-    [[20, 3.4, 27], [2, 5, -2]],                         // low past the mosaic
-    [[30, 4.2, 8], [38, 4, -18]],                        // along the first bridge
-    [[27, 7.5, -30], [30, 13, -85]],                     // over it, the tall rock ahead
-    [[2, 9, -52], [30, 14, -85]],                        // the waterfall
-    [[-8, 13, -92], [32, 12, -86]],                      // round behind the rock
-    [[30, 12, -122], [70, 7, -82]],
-    [[68, 6.5, -100], [74, 5, -60]],                     // lining up on the arch
-    [[75.5, 5, -76], [70, 7, -30]],                      // through it: the tower framed in rock
-    [[76, 6.5, -52], [62, 9, -24]],
-    [[73, 9.5, -19], [30, 3, 5]],                        // over the far bridge, back into the lagoon
-    [[68, 9, 2], [20, 4, 4]],
-    [[56, 4.5, 20], [10, 5, 8]],                         // low along the sand spit
-    [[38, 3.0, 34], [4, 5, 4]],
-    [[29, 3.0, 54], [5, 3.5, 4]],                        // the boulders and the coral
-    [[6, 8, 60], [16, 4, -4]],
-  ];
-  const tourPos = new THREE.CatmullRomCurve3(STOPS.map((q) => new THREE.Vector3(...q[0])), true, 'centripetal');
-  const tourAim = new THREE.CatmullRomCurve3(STOPS.map((q) => new THREE.Vector3(...q[1])), true, 'centripetal');
-  const NT = 900, tourLen = new Float32Array(NT + 1); { const a = new THREE.Vector3(), b = new THREE.Vector3(); tourPos.getPoint(0, a); for (let i = 1; i <= NT; i++) { tourPos.getPoint(i / NT, b); tourLen[i] = tourLen[i - 1] + a.distanceTo(b); a.copy(b); } }
-  const tour = { on: !Q.has('still') && !Q.has('notour') || Q.has('tour'), s: num('tour', 0) * tourLen[NT], v: 0, speed: num('speed', 5.0), length: tourLen[NT] };
-  function tourPose(s, pos, look) {
-    s = ((s % tour.length) + tour.length) % tour.length;
-    let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tourLen[m] > s) hi = m; else lo = m; }
-    const u = (lo + (s - tourLen[lo]) / Math.max(tourLen[hi] - tourLen[lo], 1e-6)) / NT;
-    tourPos.getPoint(u, pos); tourAim.getPoint(u, look); pos.y = Math.max(pos.y, 1.6);
+  // ---- the walker ----
+  const P = { x: L.start.x, z: L.start.z, y: walk.heightAt(L.start.x, L.start.z), yaw: L.start.yaw, pitch: -0.04, mode: 'walk', route: null, fly: null, tower: 0 };
+  const keys = new Set();
+  function step(dx, dz) {
+    const ok = (x, z) => walk.ok(x, z) && Math.abs(walk.heightAt(x, z) - P.y) < 0.75;
+    if (ok(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; return true; }
+    let m = false; if (ok(P.x + dx, P.z)) { P.x += dx; m = true; } if (ok(P.x, P.z + dz)) { P.z += dz; m = true; } return m;
   }
-  // any change of mode is eased: from wherever the camera is to wherever it should now be
-  const ease = { k: 0, dur: 1, pos: new THREE.Vector3(), look: new THREE.Vector3() };
-  function easeFrom(dur) { ease.pos.copy(eye); ease.look.copy(aim); ease.k = 1; ease.dur = dur; }
-  function setTour(on, quiet) {
-    if (on === tour.on) return;
-    tour.on = on; easeFrom(on ? 2.6 : 0.5);
-    if (on) { // join the loop at its nearest point ahead
-      let best = 0, bd = Infinity; for (let i = 0; i < NT; i += 6) { tourPos.getPoint(i / NT, eyeT); const d = eyeT.distanceTo(eye); if (d < bd) { bd = d; best = i; } }
-      tour.s = tourLen[best]; tour.v = 0;
-    } else { // keep looking at what the tour was looking at
-      const dx = eye.x - aim.x, dy = eye.y - aim.y, dz = eye.z - aim.z, d = Math.hypot(dx, dy, dz);
-      view.pivot = aim.clone(); view.pivot.y = Math.max(view.pivot.y, 1.5);
-      view.dist = clamp(d, FREE.dist); view.az = Math.atan2(dx, dz); view.el = clamp(Math.asin(Math.max(-1, Math.min(1, dy / d))), FREE.el); view.vaz = view.vel = 0;
+  const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  function flyTo(x, z, yaw, then) {
+    if (!walk.ok(x, z)) { let bd = Infinity, bn = null; for (const n of walk.nodes) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; bn = n; } } if (bn) { x = bn.x; z = bn.z; } }
+    const y = walk.heightAt(x, z);
+    if (RM) { Object.assign(P, { x, z, y, yaw, pitch: -0.04, route: null }); then && then(); return; }
+    P.fly = { sx: P.x, sz: P.z, sy: P.y, syaw: P.yaw, spitch: P.pitch, x, z, y, yaw: P.yaw + angTo(P.yaw, yaw), t: 0, dur: Math.min(2.4, 0.9 + Math.hypot(x - P.x, z - P.z) / 60), then };
+    P.route = null; marker.visible = false;
+  }
+  const marker = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.34, 28), new THREE.MeshBasicMaterial({ color: '#ffe39c', toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false }));
+  marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+
+  // ---- the lighthouse ----
+  const T = L.tower, topY = T.deck + 11.0, ringR = 2.08;
+  function climb() {
+    if (P.mode !== 'walk') return; P.mode = 'climb'; P.route = null; marker.visible = false;
+    const a0 = Math.atan2(P.z - T.z, P.x - T.x); P.climb = { t: 0, a0, sx: P.x, sz: P.z, sy: P.y, up: true };
+  }
+  function climbDown() { if (P.mode !== 'top') return; P.mode = 'climb'; P.climb = { t: 0, a0: P.tower, up: false }; $('#climbDown').hidden = true; }
+  $('#climbDown').addEventListener('click', climbDown);
+
+  // ---- picking ----
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const areaAt = (x, z) => { let best = null, bd = Infinity; for (const a of L.areas) { const d = Math.hypot(x - a.x, z - a.z); if (d < a.r && d / a.r < bd) { bd = d / a.r; best = a.id; } } return best; };
+  function pick(cx, cy) {
+    const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const here = areaAt(P.x, P.z);
+    for (const h of ray.intersectObjects(ex.clickables, true)) {
+      let o = h.object; while (o && !o.userData.hit) o = o.parent; if (!o) continue;
+      const d = o.userData.hit;
+      if (h.distance > (d.type === 'tower' ? 60 : 30)) break;
+      if (d.type === 'exhibit' && (d.item.area === 'grotto' || d.item.area === 'workshop') && here !== d.item.area) break;   // no clicking through rock
+      return { hit: d, floor: null };
     }
-    if (!quiet) syncUI();
+    if (P.mode !== 'walk') return { hit: null, floor: null };
+    return { hit: null, floor: walk.pick(ray.ray.origin, ray.ray.direction) };
   }
-  function placeCamera(t, dt) {
-    orbitPose(t, eye, aim);
-    if (tour.on) { tour.v += (tour.speed - tour.v) * Math.min(1, dt * 0.6); tour.s += tour.v * dt; tourPose(tour.s, eye, aim); }
-    if (ease.k > 0) { ease.k = Math.max(0, ease.k - dt / ease.dur); const m = ease.k * ease.k * (3 - 2 * ease.k); eye.lerp(ease.pos, m); aim.lerp(ease.look, m); }
-    camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+  function act(hit) {
+    if (hit.type === 'exhibit') openCard(hit);
+    else if (hit.type === 'tower') { if (Math.hypot(P.x - T.x, P.z - T.z) < 9) climb(); else goRoute(T.x - 2.2, T.z + 0.6, climb); }
+    else if (hit.type === 'guide' || hit.type === 'post') openBook();
   }
-  const FREE = { dist: [9, 170], el: [-4 * DEG, 62 * DEG] };
-  const lim = () => (view.pivot ? { az: [-1e9, 1e9], el: FREE.el, dist: FREE.dist } : LIM);
-  const tourBtn = document.getElementById('tour');
-  function syncUI() {
-    tourBtn.setAttribute('aria-pressed', String(tour.on)); tourBtn.lastElementChild.textContent = tour.on ? 'Stop tour' : 'Tour';
-    const coarse = matchMedia('(pointer: coarse)').matches;
-    hint.textContent = tour.on ? 'Drag to stop and look around' : `Drag to look around · ${coarse ? 'pinch' : 'scroll'} to move in`;
+  function goRoute(x, z, then) {
+    const r = walk.route(P.x, P.z, x, z); if (!r) return false;
+    P.route = r; P.then = then || null; marker.position.set(x, walk.heightAt(x, z) + 0.04, z); marker.visible = true; hintOff(); return true;
   }
-  tourBtn.addEventListener('click', () => { setTour(!tour.on); hintOff(); });
 
-  // drag / pinch / wheel
-  const ptrs = new Map(); let pinch = 0;
-  const hint = document.getElementById('hint'); let hintTimer = 0;
-  function hintOff() { hint.classList.remove('on'); clearTimeout(hintTimer); }
-  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY, 0]); canvas.classList.add('drag'); hintOff(); });
+  // ---- input ----
+  const ptrs = new Map(); let down = null;
+  canvas.addEventListener('pointerdown', (e) => { if (!entered) return; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, 1); down = { x: e.clientX, y: e.clientY, drag: 0 }; });
   canvas.addEventListener('pointermove', (e) => {
-    const p = ptrs.get(e.pointerId); if (!p) return;
-    const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; p[2] += Math.abs(dx) + Math.abs(dy);
-    if (tour.on) { if (p[2] < 6 && ptrs.size === 1) return; setTour(false); }   // a real drag (not a tap) takes the camera over
-    if (ptrs.size === 1) { const k = 0.2 * DEG * (900 / Math.max(500, canvas.clientHeight)); view.vaz = -dx * k; view.vel = dy * k * 0.7; view.az = clamp(view.az + view.vaz, lim().az); view.el = clamp(view.el + view.vel, lim().el); }
-    else if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()], d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]); if (pinch) view.dist = clamp(view.dist * (pinch / d), lim().dist); pinch = d; }
-  });
-  const up = (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) canvas.classList.remove('drag'); };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (tour.on) setTour(false); view.dist = clamp(view.dist * Math.exp(e.deltaY * 0.0012), lim().dist); hintOff(); }, { passive: false });
-  addEventListener('blur', () => { ptrs.clear(); pinch = 0; canvas.classList.remove('drag'); });
-  addEventListener('keydown', (e) => { const s = e.shiftKey ? 3 : 1, LIM = lim();
-    if (e.key === 't' || e.key === 'T') { setTour(!tour.on); hintOff(); return; }
-    if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) { sound.setMuted(!sound.muted); showSound(); return; }
-    if (/^Arrow|^[-+=]$/.test(e.key) && tour.on) setTour(false);
-    if (e.key === 'ArrowLeft') view.az = clamp(view.az - 3 * DEG * s, LIM.az); else if (e.key === 'ArrowRight') view.az = clamp(view.az + 3 * DEG * s, LIM.az);
-    else if (e.key === 'ArrowUp') view.el = clamp(view.el + 2 * DEG * s, LIM.el); else if (e.key === 'ArrowDown') view.el = clamp(view.el - 2 * DEG * s, LIM.el);
-    else if (e.key === '+' || e.key === '=') view.dist = clamp(view.dist * 0.92, LIM.dist); else if (e.key === '-') view.dist = clamp(view.dist / 0.92, LIM.dist); else return; hintOff(); });
-
-  // ---- loop ----
-  const timer = new THREE.Timer(); timer.connect(document);
-  const fixedT = Q.has('t') ? num('t', 0) : null;
-  const hide = [sea.floor, sea.surface, sky.dome, clouds, barSand, ...world.hideInMirror];
-  let frames = 0, tPrev = 0, entered = false, waitN = 0;
-  const api = { view, sea, waves, world, life, grade, post, quality, renderer, scene, camera, time: 0, frames: 0, stepTo: null, seaDepth, LIM, tour, setTour, sound };
-  window.__world = api;
-
-  function frame(ts) {
-    if (ts - quality.last < 13.5 && fixedT == null && api.stepTo == null) return; // a 120 Hz screen still gets 60 pictures a second
-    const gap = ts - quality.last; quality.last = ts;
-    if (gap < 200 && frames > 60 && !Q.has('px')) { // slow machine: after 1.5 s of frames under about 45 a second, draw fewer pixels (never fewer than 1.1 M)
-      quality.n++; if (gap > 22) quality.slow++;
-      if (quality.n >= 90) { if (quality.slow > 60 && quality.cap > 1.1e6) { quality.cap = Math.max(1.1e6, quality.cap * 0.72); resize(); } quality.n = quality.slow = 0; }
+    if (down && ptrs.has(e.pointerId)) {
+      const dx = e.movementX, dy = e.movementY; down.drag += Math.abs(dx) + Math.abs(dy);
+      if (down.drag > 5) { canvas.classList.add('drag'); const k = (e.pointerType === 'touch' ? 0.006 : 0.0042); P.yaw += dx * k; P.pitch = Math.max(-1.2, Math.min(1.1, P.pitch + dy * k * 0.85)); if (P.fly) P.fly = null; hintOff(); }
+      return;
     }
-    timer.update(ts);
-    let t = fixedT ?? timer.getElapsed(); if (api.stepTo != null) t = api.stepTo;
-    const dt = Math.min(Math.max(t - tPrev, 0), 0.05); tPrev = t; api.time = t;
-    if (!canvas.clientWidth || document.hidden) return;
-    if (!entered && frames > 4 && (waitN++ % 15)) return; // behind the loader the scene only ticks over
+    if (!entered || overlay || e.pointerType !== 'mouse') return;
+    const { hit } = pick(e.clientX, e.clientY), tip = $('#tip');
+    canvas.classList.toggle('point', !!hit);
+    if (hit) {
+      tip.hidden = false; tip.textContent = hit.type === 'exhibit' ? hit.item.title : hit.type === 'tower' ? 'The Lighthouse' : hit.type === 'post' ? 'Fingerpost' : AREAS[hit.id] ? AREAS[hit.id].name : 'Welcome board';
+      const i = document.createElement('i'); i.textContent = hit.type === 'exhibit' ? 'click to look' : hit.type === 'tower' ? 'click to climb' : 'click for the guidebook'; tip.append(i);
+      tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 14 + 'px';
+    } else tip.hidden = true;
+  });
+  const up = (e) => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); canvas.classList.remove('drag');
+    if (down && down.drag <= 5 && e.type === 'pointerup') { const { hit, floor } = pick(e.clientX, e.clientY); if (hit) act(hit); else if (floor) goRoute(floor.x, floor.z); }
+    down = null;
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  addEventListener('blur', () => { keys.clear(); ptrs.clear(); });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeOverlay(); return; }
+    if (overlay || !entered || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'm') { openMap(); return; } if (k === 'g') { openBook(); return; }
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { keys.add(k); P.route = null; P.fly = null; marker.visible = false; hintOff(); if (k.startsWith('arrow')) e.preventDefault(); }
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
-    if (!ptrs.size) { view.az = clamp(view.az + view.vaz, lim().az); view.el = clamp(view.el + view.vel, lim().el); view.vaz *= 0.9; view.vel *= 0.9; }
-    placeCamera(t, entered ? dt : 0);
-    if (entered) sound.update(t);
-    waves.update(t);
-    life.update(t, dt, camera);
-    world.update(t, camera);
+  // ---- overlays ----
+  let overlay = null;
+  function show(id) { overlay = id; $('#' + id).hidden = false; keys.clear(); $('#tip').hidden = true; $('#' + id + ' .x').focus(); }
+  function closeOverlay() { if (!overlay) return; $('#' + overlay).hidden = true; overlay = null; canvas.focus(); }
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeOverlay));
+  document.querySelectorAll('.ov').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o) closeOverlay(); }));
+  function openCard(h) {
+    const it = h.item; $('#cardImg').src = it.img; $('#cardImg').alt = 'Screenshot of ' + it.title;
+    $('#cardTag').textContent = it.tag; $('#cardTitle').textContent = it.title; $('#cardDesc').textContent = it.desc;
+    const go = $('#cardGo');
+    if (it.url) { go.hidden = false; $('#cardOut').hidden = true; go.href = it.url; go.textContent = (it.kind === 'game' ? 'Play the game' : 'Open the app') + ' ↗'; $('#cardHost').textContent = it.url.replace('https://', '') + (it.url.includes('onrender') ? ' · may take a minute to wake up' : ''); }
+    else { go.hidden = true; $('#cardOut').hidden = false; $('#cardHost').textContent = 'Still being made, so there is no version to open yet.'; }
+    if (!state.seen.has(h.slot)) { state.seen.add(h.slot); save(); tally(); }
+    show('card');
+  }
+  const exAt = (slot) => L.exhibits.find((e) => e.slot === slot);
+  function visit(slot) {
+    const E = exAt(slot); if (!E) return;
+    const x = E.x + Math.sin(E.yaw) * E.view, z = E.z + Math.cos(E.yaw) * E.view;
+    flyTo(x, z, E.yaw, () => openCard({ item: ITEMS[slot], slot }));
+  }
+  const SPOT = { landing: [5, 38.5, 0, 0], cove: [1.4, 7.6], lighthouse: [56.4, -22.2], causeway: [82.2, -17.6, 79, -40], falls: [22, -62.4, 30, -80], grotto: [43.4, -78.4, 49.5, -87], lagoon: [77.4, -104.6, 78, -112], tunnel: [-29.8, -22.8, -32, -36], workshop: [-28.6, -52.2, -25.6, -56.5] };
+  function goArea(id) {
+    const s = SPOT[id], a = L.areas.find((q) => q.id === id), tx = s[2] ?? a.x, tz = s[3] ?? a.z;
+    flyTo(s[0], s[1], Math.atan2(-(tx - s[0]), -(tz - s[1])));
+  }
+
+  // the guidebook: every area, with what kind of thing is there; unfound places give a clue
+  function openBook() {
+    const list = $('#bookList'); list.innerHTML = '';
+    for (const id of ORDER) {
+      const A = AREAS[id], found = state.found.has(id) || state.revealed, sec = document.createElement('section'); if (!found) sec.className = 'unfound';
+      const h = document.createElement('h3'); h.textContent = found ? A.name : 'Not found yet'; sec.append(h);
+      const k = document.createElement('p'); k.className = 'kind'; k.textContent = A.kind + (A.count ? ' · ' + A.count : ''); sec.append(k);
+      const p = document.createElement('p'); p.textContent = found ? A.blurb : 'Clue: ' + A.clue; sec.append(p);
+      if (found) {
+        const items = Object.entries(ITEMS).filter(([, it]) => it.area === id);
+        if (items.length) { const ul = document.createElement('ul'); for (const [slot, it] of items) { const li = document.createElement('li'), b = document.createElement('button'); if (state.seen.has(slot)) { const s = document.createElement('span'); s.className = 'seen'; s.textContent = '✓'; b.append(s); } b.append(it.title); b.addEventListener('click', () => { closeOverlay(); visit(slot); }); li.append(b); ul.append(li); } sec.append(ul); }
+        const g = document.createElement('button'); g.className = 'go2'; g.textContent = 'Go there'; g.addEventListener('click', () => { closeOverlay(); goArea(id); }); sec.append(g);
+      }
+      list.append(sec);
+    }
+    $('#bookCount').textContent = tallyText(); $('#reveal').hidden = state.revealed;
+    show('book');
+  }
+  $('#reveal').addEventListener('click', () => { state.revealed = true; save(); openBook(); });
+  $('#bookBtn').addEventListener('click', () => entered && openBook());
+
+  // the map: drawn from the layout; only what has been found (or seen from the lighthouse) is named
+  const MX = (x) => (x + 62) * 4.2, MZ = (z) => (z + 152) * 4.2, VW = (116 + 62) * 4.2, VH = (52 + 152) * 4.2;
+  function openMap() {
+    const all = state.revealed, f = (id) => state.found.has(id) || all;
+    let s = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Map of the island"><rect width="${VW}" height="${VH}" fill="#7fd2d9"/>`;
+    for (const I of L.islets) if (I.kind !== 'boulder') s += I.kind === 'arch' ? `<rect x="${MX(I.x - I.span - I.R)}" y="${MZ(I.z - I.R)}" width="${(2 * I.span + 2 * I.R) * 4.2}" height="${2 * I.R * 4.2}" rx="${I.R * 4.2}" fill="#d9c7a2" stroke="#9b8558"/>` : `<circle cx="${MX(I.x)}" cy="${MZ(I.z)}" r="${I.R * 4.2}" fill="#d9c7a2" stroke="#9b8558"/><circle cx="${MX(I.x)}" cy="${MZ(I.z)}" r="${I.R * 2.8}" fill="#7fa65a" opacity=".7"/>`;
+    for (const C of L.caves) s += `<polyline points="${C.nodes.map((n) => MX(n[0]) + ',' + MZ(n[1])).join(' ')}" fill="none" stroke="#b39a6c" stroke-width="${(C.thick + 2) * 4.2}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${C.nodes.map((n) => MX(n[0]) + ',' + MZ(n[1])).join(' ')}" fill="none" stroke="#4a3a28" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+    for (const pts of Object.values(L.stones)) s += `<polyline points="${pts.map((p) => MX(p[0]) + ',' + MZ(p[1])).join(' ')}" fill="none" stroke="#fff8e8" stroke-width="5" stroke-dasharray="1 8" stroke-linecap="round"/>`;
+    const deck = (x, z, r) => `<circle cx="${MX(x)}" cy="${MZ(z)}" r="${r * 4.2}" fill="#fff8e8" stroke="#d8a640" stroke-width="3"/>`;
+    for (const [a, b] of [['main', 'p1'], ['p1', 'tower'], ['tower', 'p2']]) s += `<line x1="${MX(L[a].x)}" y1="${MZ(L[a].z)}" x2="${MX(L[b].x)}" y2="${MZ(L[b].z)}" stroke="#fff8e8" stroke-width="10"/>`;
+    for (const n of ['main', 'p1', 'tower', 'p2', 'p3']) s += deck(L[n].x, L[n].z, L[n].rTop);
+    for (const p of L.platforms) s += deck(p.x, p.z, p.R);
+    // fog over the places not found
+    for (const a of L.areas) if (!f(a.id)) s += `<circle cx="${MX(a.x)}" cy="${MZ(a.z)}" r="${a.r * 4.2 * 1.05}" fill="#eef6f7" opacity=".93"/><text x="${MX(a.x)}" y="${MZ(a.z) + 12}" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="40" fill="#7a8a99">?</text>`;
+    for (const a of L.areas) if (f(a.id)) { const A = AREAS[a.id]; s += `<g class="area" data-id="${a.id}" tabindex="0" role="button" aria-label="Go to ${A.name.replace(/"/g, '')}"><circle class="zone" cx="${MX(a.x)}" cy="${MZ(a.z)}" r="${Math.min(a.r, 14) * 4.2}" fill="none" stroke="#168c8f" stroke-width="2" stroke-dasharray="6 5"/><text x="${MX(a.x)}" y="${MZ(a.z) - Math.min(a.r, 14) * 4.2 - 10}" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="24" fill="#11284a" stroke="#fbf6ea" stroke-width="5" paint-order="stroke">${A.name.replace(/</g, '')}</text><text x="${MX(a.x)}" y="${MZ(a.z) - Math.min(a.r, 14) * 4.2 + 12}" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="15" fill="#168c8f" stroke="#fbf6ea" stroke-width="4" paint-order="stroke">${A.kind.replace(/</g, '')}</text></g>`; }
+    const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+    s += `<g transform="translate(${MX(P.x)} ${MZ(P.z)}) rotate(${(Math.atan2(fz, fx) * 180) / Math.PI})"><circle r="11" fill="#e5484d" stroke="#fff" stroke-width="3"/><path d="M6 -6 L20 0 L6 6 Z" fill="#fff"/></g></svg>`;
+    $('#mapSvg').innerHTML = s;
+    $('#mapSvg').querySelectorAll('.area').forEach((g) => { const go = () => { closeOverlay(); goArea(g.dataset.id); }; g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+    $('#mapSub').textContent = all ? 'From the lighthouse you can see the whole island. Click a place to go there.' : 'Places appear as you find them. Click a place you have found to go back to it. Climb the lighthouse to see everything.';
+    show('map');
+  }
+  $('#mapBtn').addEventListener('click', () => entered && openMap());
+
+  // ---- finding places ----
+  const tallyText = () => `${state.found.size} of ${ORDER.length} places found · ${state.seen.size} of ${Object.keys(ITEMS).length} exhibits seen`;
+  function tally() { $('#tally').textContent = tallyText(); }
+  let toastTimer = 0;
+  function toast(kicker, title, sub) { $('#toastK').textContent = kicker; $('#toastT').textContent = title; $('#toastS').textContent = sub; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 4200); }
+  let here = null;
+  function checkArea() {
+    const id = P.mode === 'top' ? 'lighthouse' : areaAt(P.x, P.z);
+    if (id && id !== here) {
+      here = id; $('#here').textContent = AREAS[id].name;
+      if (!state.found.has(id)) { state.found.add(id); save(); tally(); ex.setFound(state.found); toast('YOU FOUND', AREAS[id].name, AREAS[id].kind + (AREAS[id].count ? ' · ' + AREAS[id].count + ' to see' : '')); }
+    }
+  }
+  ex.setFound(state.found); tally();
+
+  // ---- the loop ----
+  const timer = new THREE.Timer(); timer.connect(document);
+  const hide = [sea.floor, sea.surface, sky.dome, clouds, barSand, ...world.hideInMirror];
+  let frames = 0, tPrev = 0, entered = false, last = 0, areaClock = 0;
+  const hint = $('#hint'); let hintShown = false;
+  function hintOff() { hint.style.opacity = 0; }
+  function frame(ts) {
+    const gap = ts - last; last = ts; if (entered && gap < 200) tune(gap);
+    timer.update(ts); const t = timer.getElapsed(), dt = Math.min(Math.max(t - tPrev, 0), 0.05); tPrev = t;
+    if (!canvas.clientWidth || document.hidden) return;
+    if (entered && !overlay) move(dt, t);
+    const bob = !RM && P.mode === 'walk' && (keys.size || P.route) ? Math.sin(t * 8.5) * 0.025 : 0;
+    camera.position.set(P.x, P.y + EYE + bob, P.z); camera.rotation.set(-P.pitch, P.yaw, 0); camera.updateMatrixWorld();
+    if (entered) { sound.update(t); if ((areaClock += dt) > 0.25) { areaClock = 0; checkArea(); } }
+    waves.update(t); life.update(t, dt, camera); world.update(t, camera); ex.update(t);
     clouds.userData.update(t); sea.shared.uPanoRot.value = cloudRing.state.drift;
     { let on = 0; for (const q of sea.shared.uRip.value) if (q.w > 0 && t - q.z < 6.5 && t >= q.z) on = 1; sea.shared.uRipOn.value = on; }
     sea.update(scene, camera, t, hide);
     post.render(scene, camera);
-    frames++; api.frames = frames;
-    if (frames === 3) loader.ready((withSound) => { sound.setMuted(!withSound); showSound(); entered = true; syncUI(); tourBtn.classList.add('ready'); snd.classList.add('on'); hintTimer = setTimeout(() => hint.classList.add('on'), 1600); setTimeout(hintOff, 9000); });
+    frames++;
+    if (marker.visible) marker.rotation.z += dt * 1.5;
+    if (frames === 3) loader.ready((withSound) => {
+      sound.setMuted(!withSound); showSound(); entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
+      canvas.focus(); checkArea();
+    });
+  }
+  function move(dt, t) {
+    if (P.fly) {
+      const f = P.fly; f.t = Math.min(1, f.t + dt / f.dur); const k = f.t < 0.5 ? 2 * f.t * f.t : 1 - (-2 * f.t + 2) ** 2 / 2;
+      P.x = f.sx + (f.x - f.sx) * k; P.z = f.sz + (f.z - f.sz) * k; P.y = f.sy + (f.y - f.sy) * k + Math.sin(Math.PI * k) * Math.min(14, Math.hypot(f.x - f.sx, f.z - f.sz) * 0.18);
+      P.yaw = f.syaw + (f.yaw - f.syaw) * k; P.pitch = f.spitch * (1 - k) - 0.04 * k;
+      if (f.t >= 1) { P.fly = null; f.then && f.then(); }
+      return;
+    }
+    if (P.mode === 'climb') {
+      const c = P.climb; c.t = Math.min(1, c.t + dt / (RM ? 0.05 : 3.2)); const k = c.t * c.t * (3 - 2 * c.t);
+      const a = c.a0 + (c.up ? k : 1 - k) * Math.PI * 2.4, r = 3.4 + 2.6 * Math.sin(Math.PI * k), y0 = T.deck, y1 = topY;
+      P.x = T.x + Math.cos(a) * (c.up ? r : r); P.z = T.z + Math.sin(a) * r; P.y = c.up ? y0 + (y1 - y0) * k : y1 + (y0 - y1) * k;
+      P.yaw = Math.atan2(-(T.x - P.x), -(T.z - P.z)) + Math.PI * 0.5 * (c.up ? 1 : -1) * 0.4; P.pitch = 0.05;
+      if (c.t >= 1) {
+        if (c.up) { P.mode = 'top'; P.tower = a; P.x = T.x + Math.cos(a) * ringR; P.z = T.z + Math.sin(a) * ringR; P.y = topY; $('#climbDown').hidden = false;
+          const first = !state.revealed; state.revealed = true; state.found.add('lighthouse'); save(); tally(); ex.setFound(state.found);
+          toast(first ? 'THE WHOLE ISLAND' : 'THE LANTERN GALLERY', 'From up here you can see everything', 'The map has filled in. Press M to look at it.'); }
+        else { P.mode = 'walk'; const a2 = P.climb.a0; P.x = T.x + Math.cos(a2) * 2.2; P.z = T.z + Math.sin(a2) * 2.2; if (!walk.ok(P.x, P.z)) { P.x = T.x - 2.2; P.z = T.z + 0.6; } P.y = walk.heightAt(P.x, P.z); }
+      }
+      return;
+    }
+    let f = 0, s = 0, turn = 0;
+    if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('a')) s--; if (keys.has('d')) s++;
+    if (keys.has('arrowleft')) turn++; if (keys.has('arrowright')) turn--;
+    P.yaw += turn * 1.8 * dt;
+    if (P.mode === 'top') {   // walking round the lantern gallery
+      if (f || s) { P.tower += (s - f * 0.3) * dt * 0.7; P.x = T.x + Math.cos(P.tower) * ringR; P.z = T.z + Math.sin(P.tower) * ringR; }
+      return;
+    }
+    const sp = (keys.has('shift') ? 7.5 : 3.6) * dt;
+    if (f || s) {
+      const l = Math.hypot(f, s); step(((-Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) / l) * sp, ((-Math.cos(P.yaw) * f - Math.sin(P.yaw) * s) / l) * sp);
+    } else if (P.route) {
+      const [tx, tz] = P.route[0], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
+      if (P.route.length > 1 && walk.clear(P.x, P.z, P.route[1][0], P.route[1][1])) P.route.shift();
+      if (d < 0.3) { P.route.shift(); if (!P.route.length) { P.route = null; marker.visible = false; if (P.then) { const th = P.then; P.then = null; th(); } } }
+      else {
+        const k = Math.min(sp, d); if (!step((dx / d) * k, (dz / d) * k)) { P.route = null; marker.visible = false; }
+        const want = Math.atan2(-dx, -dz); P.yaw += angTo(P.yaw, want) * Math.min(1, dt * 2.6);
+      }
+    }
+    const h = walk.heightAt(P.x, P.z); if (h > -1e9) P.y += (h - P.y) * Math.min(1, dt * 10);
   }
   renderer.setAnimationLoop(frame);
-
-  if (Q.has('nomirror')) sea.update.skip = true;
-  api.bench = (n = 120) => {
-    const gl = renderer.getContext(), px = new Uint8Array(4);
-    const run = () => { for (let i = 0; i < n; i++) { const t = 100 + i / 60; placeCamera(t, 0); waves.update(t); life.update(t, 1 / 60, camera); world.update(t, camera); sea.update(scene, camera, t, hide); post.render(scene, camera); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    run(); const t0 = performance.now(); run(); const ms = (performance.now() - t0) / n;
-    return { ms: +ms.toFixed(2), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: [renderer.domElement.width, renderer.domElement.height] };
-  };
+  window.__island = { P, walk, quality, renderer, scene, camera, state, goArea, visit, openMap, openBook, climb, post, sea, frames: () => frames,
+    bench: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { sea.update(scene, camera, 100 + i / 60, hide); post.render(scene, camera); } const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +((performance.now() - t0) / n).toFixed(2); } };
 }
 
-start().catch((e) => { console.error(e); loader.message('This page could not start on this browser.'); });
+start().catch((e) => { console.error(e); loader.message('The island could not load in this browser.'); });
