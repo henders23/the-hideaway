@@ -1,0 +1,18 @@
+node_modules/
+dist/
+# working files: Blender saves, renders, review stills, demo films, concept art
+art/*.blend
+art/*.blend1
+art/__pycache__/
+review/
+demo/
+concept/
+NOTES.md
+# the raw bake (tools/pack.mjs turns it into world.glb + world_lm.webp)
+public/models/world_raw.glb
+public/models/world_lm.png
+# capture tools that need a private capture kit
+tools/*
+!tools/pack.mjs
+.DS_Store
+.claude/

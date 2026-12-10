@@ -1,0 +1,246 @@
+{
+  "_note": "Every position in metres. x = right, z = toward the opening camera, y = up, water surface at y = 0. Read by the page (src/world.js) and by Blender (art/build.py), so both agree.",
+  "sun": [
+    -0.62,
+    0.77,
+    0.12
+  ],
+  "pad": 1.55,
+  "main": {
+    "x": 0,
+    "z": 0,
+    "deck": 1.3,
+    "rTop": 7.4,
+    "clear": 16
+  },
+  "p1": {
+    "x": 35,
+    "z": -17,
+    "deck": 1.3,
+    "rTop": 3.6,
+    "clear": 9
+  },
+  "tower": {
+    "x": 60,
+    "z": -24,
+    "deck": 1.3,
+    "rTop": 3.0,
+    "clear": 8
+  },
+  "p2": {
+    "x": 83,
+    "z": -12,
+    "deck": 1.3,
+    "rTop": 3.6,
+    "clear": 9
+  },
+  "bridgeWidth": 2.6,
+  "mosaic": {
+    "x": 14,
+    "z": 21,
+    "r": 7.4
+  },
+  "bar": {
+    "x": 215,
+    "z": -170,
+    "rx": 46,
+    "rz": 13,
+    "turn": 0.3,
+    "top": 0.85
+  },
+  "bank": {
+    "x": 70,
+    "z": 78,
+    "r": 62,
+    "a0": -2.75,
+    "a1": -0.7,
+    "w": 6.5,
+    "rise": 1.05,
+    "e0": -2.45,
+    "e1": -2.0,
+    "emerge": 1.15
+  },
+  "shelf": {
+    "x": 36,
+    "z": 14,
+    "rx": 118,
+    "rz": 82
+  },
+  "map": {
+    "x": 40,
+    "z": -40,
+    "size": 880,
+    "n": 1024
+  },
+  "islets": [
+    {
+      "name": "fall",
+      "kind": "stack",
+      "x": 30,
+      "z": -85,
+      "R": 11,
+      "H": 27,
+      "seed": 3,
+      "fall": [
+        -0.25,
+        0.97
+      ],
+      "palms": 3,
+      "pink": 1
+    },
+    {
+      "name": "arch",
+      "kind": "arch",
+      "x": 76,
+      "z": -76,
+      "R": 4.4,
+      "H": 14.5,
+      "span": 10.5,
+      "seed": 5,
+      "palms": 2,
+      "pink": 1
+    },
+    {
+      "name": "left",
+      "kind": "stack",
+      "x": -23,
+      "z": -70,
+      "R": 5.5,
+      "H": 10,
+      "seed": 7,
+      "palms": 1,
+      "pink": 0
+    },
+    {
+      "name": "west",
+      "kind": "stack",
+      "x": -44,
+      "z": -22,
+      "R": 7.5,
+      "H": 15,
+      "seed": 9,
+      "palms": 2,
+      "pink": 1
+    },
+    {
+      "name": "west2",
+      "kind": "stack",
+      "x": -55,
+      "z": -7,
+      "R": 3.6,
+      "H": 5.5,
+      "seed": 11,
+      "palms": 0,
+      "pink": 0
+    },
+    {
+      "name": "east",
+      "kind": "stack",
+      "x": 105,
+      "z": 28,
+      "R": 6,
+      "H": 9,
+      "seed": 13,
+      "palms": 2,
+      "pink": 1
+    },
+    {
+      "name": "b1",
+      "kind": "boulder",
+      "x": 17,
+      "z": 43,
+      "R": 1.9,
+      "H": 1.25,
+      "seed": 21
+    },
+    {
+      "name": "b2",
+      "kind": "boulder",
+      "x": 20.8,
+      "z": 45.8,
+      "R": 1.3,
+      "H": 0.85,
+      "seed": 22
+    },
+    {
+      "name": "b3",
+      "kind": "boulder",
+      "x": 12.6,
+      "z": 47.6,
+      "R": 1.0,
+      "H": 0.55,
+      "seed": 23
+    },
+    {
+      "name": "b4",
+      "kind": "boulder",
+      "x": 96,
+      "z": 34,
+      "R": 1.6,
+      "H": 1.0,
+      "seed": 24
+    }
+  ],
+  "coral": [
+    [
+      22,
+      39,
+      6.5
+    ],
+    [
+      9,
+      44,
+      4.5
+    ],
+    [
+      27,
+      49,
+      5
+    ],
+    [
+      -14,
+      30,
+      6
+    ],
+    [
+      44,
+      36,
+      6
+    ],
+    [
+      66,
+      30,
+      5
+    ],
+    [
+      98,
+      38,
+      7
+    ],
+    [
+      -34,
+      -12,
+      7
+    ],
+    [
+      40,
+      -70,
+      8
+    ],
+    [
+      112,
+      20,
+      6
+    ],
+    [
+      62,
+      -52,
+      7
+    ],
+    [
+      -12,
+      -58,
+      6
+    ]
+  ]
+}
