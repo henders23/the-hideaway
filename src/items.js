@@ -33,9 +33,9 @@ export const ITEMS = {
  "cove3": {
   "id": "sauce-code",
   "area": "cove",
-  "title": "Sauce Code",
+  "title": "Source Code",
   "tag": "Writing · Using sources",
-  "desc": "Learning to use sources well by comparing weaker and stronger paragraphs side by side, making a judgement, and getting feedback on it.",
+  "desc": "Compare two ways of using the same source, choose which paragraph handles it better, and get feedback on what each writer does with the evidence.",
   "url": "https://sauce-code-beta.vercel.app",
   "img": "ex/sauce-code.jpg",
   "kind": "app"
