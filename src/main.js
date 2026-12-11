@@ -333,4 +333,4 @@ async function start() {
     bench: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { sea.update(scene, camera, 100 + i / 60, hide); post.render(scene, camera); } const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +((performance.now() - t0) / n).toFixed(2); } };
 }
 
-start().catch((e) => { console.error(e); loader.message('The island could not load in this browser.'); });
+start().catch((e) => { console.error(e); loader.fail(); });
