@@ -2,6 +2,8 @@
 
 A walkable island of learning apps and games by Paul Hendrie. Step ashore at the landing, walk the pavilions and stepping stones, climb the lighthouse and find what is hidden in the caves. Every exhibit opens the real app or game.
 
+*Built on [Water World](https://github.com/iamtechartist/water-world) by Techartist, MIT licence.*
+
 - **The Cove**: language and literacy apps, framed under the great dome
 - **The Lighthouse**: climb it and the map fills in
 - **The Causeway**: apps across the disciplines, on stone tablets running north to the arch
