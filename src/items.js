@@ -35,7 +35,7 @@ export const ITEMS = {
   "area": "cove",
   "title": "Source Code",
   "tag": "Writing · Using sources",
-  "desc": "Compare two ways of using the same source, choose which paragraph handles it better, and get feedback on what each writer does with the evidence.",
+  "desc": "Practise using sources in academic writing. Read one or two short paragraphs, decide how well the evidence is used, and get feedback that explains why.",
   "url": "https://sauce-code-beta.vercel.app",
   "img": "ex/sauce-code.jpg",
   "kind": "app"
