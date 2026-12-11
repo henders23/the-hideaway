@@ -54,6 +54,15 @@ async function start() {
   await new Promise((r) => setTimeout(r, 30)); sound.prepare();
   const snd = $('#snd'), showSound = () => { snd.setAttribute('aria-pressed', String(!sound.muted)); snd.textContent = sound.muted ? 'Sound off' : 'Sound on'; };
   snd.addEventListener('click', () => { sound.setMuted(!sound.muted); showSound(); });
+  // Background music: "Discovery in the Deep", quiet, looping, remembered on/off.
+  const music = new Audio('music/discovery-in-the-deep.mp3'); music.loop = true; music.preload = 'none'; music.volume = 0;
+  const MUSIC_VOL = 0.22; let musicOn = true, fadeT = 0;
+  try { musicOn = localStorage.getItem('hideaway.music') !== 'off'; } catch (e) {}
+  const mus = $('#mus'), showMusic = () => { mus.setAttribute('aria-pressed', String(musicOn)); mus.textContent = musicOn ? 'Music on' : 'Music off'; };
+  const fadeMusic = (to) => { clearInterval(fadeT); fadeT = setInterval(() => { const v = music.volume + Math.sign(to - music.volume) * 0.01; if (Math.abs(to - music.volume) <= 0.011) { music.volume = to; clearInterval(fadeT); if (!to) music.pause(); } else music.volume = Math.max(0, Math.min(1, v)); }, 60); };
+  const playMusic = () => { if (!musicOn) return; music.play().then(() => fadeMusic(MUSIC_VOL)).catch(() => {}); };
+  mus.addEventListener('click', () => { musicOn = !musicOn; try { localStorage.setItem('hideaway.music', musicOn ? 'on' : 'off'); } catch (e) {} showMusic(); if (musicOn) playMusic(); else fadeMusic(0); });
+  showMusic();
   const post = makePost(renderer), grade = post.grade; grade.uniforms.uSat.value = 1.08; grade.uniforms.uBloom.value = 0.36;
   loader.progress(0.97);
 
@@ -135,7 +144,7 @@ async function start() {
   canvas.addEventListener('pointermove', (e) => {
     if (down && ptrs.has(e.pointerId)) {
       const dx = e.movementX, dy = e.movementY; down.drag += Math.abs(dx) + Math.abs(dy);
-      if (down.drag > 5) { canvas.classList.add('drag'); const k = (e.pointerType === 'touch' ? 0.006 : 0.0042); P.yaw += dx * k; P.pitch = Math.max(-1.2, Math.min(1.1, P.pitch + dy * k * 0.85)); if (P.fly) P.fly = null; hintOff(); }
+      if (down.drag > 5) { canvas.classList.add('drag'); const k = (e.pointerType === 'touch' ? 0.006 : 0.0042); P.yaw -= dx * k; P.pitch = Math.max(-1.2, Math.min(1.1, P.pitch - dy * k * 0.85)); if (P.fly) P.fly = null; hintOff(); }
       return;
     }
     if (!entered || overlay || e.pointerType !== 'mouse') return;
@@ -272,7 +281,7 @@ async function start() {
     frames++;
     if (marker.visible) marker.rotation.z += dt * 1.5;
     if (frames === 3) loader.ready((withSound) => {
-      sound.setMuted(!withSound); showSound(); entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
+      sound.setMuted(!withSound); showSound(); if (withSound) playMusic(); else { musicOn = false; showMusic(); } entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
       canvas.focus(); checkArea();
     });
   }

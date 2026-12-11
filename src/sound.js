@@ -67,7 +67,7 @@ export function makeSound({ camera, layout, fallFoot, fallHeight }) {
       to(L.fall.gain.gain, g * behind); to(L.fall.pn.pan, f.pan * (1 - 0.55 * wide) - 0.35 * wide); to(L.fall.lp.frequency, (900 + 9500 * Math.pow(k, 1.3)) * behind);
       to(L.fall2.gain.gain, g * behind * wide * 0.85); to(L.fall2.pn.pan, f.pan * (1 - 0.55 * wide) + 0.35 * wide); to(L.fall2.lp.frequency, (900 + 9500 * Math.pow(k, 1.3)) * behind);
     }
-    { const f = hear(fountainAt); to(L.fountain.gain.gain, 0.85 * Math.pow(Math.min(1, 10 / f.d), 1.3)); if (L.fountain.pn) to(L.fountain.pn.pan, f.pan); }
+    { const f = hear(fountainAt); to(L.fountain.gain.gain, 0.255 * Math.pow(Math.min(1, 10 / f.d), 1.3)); if (L.fountain.pn) to(L.fountain.pn.pan, f.pan); }
     { let best = null; for (const q of palms) { const f = hear(q); if (!best || f.d < best.d) best = f; } to(L.rustle.gain.gain, 0.3 * Math.pow(Math.min(1, 13 / best.d), 1.3), 0.4); if (L.rustle.pn) to(L.rustle.pn.pan, best.pan, 0.4); }
     // laps on the nearest stone
     if (t >= nextLap) {
