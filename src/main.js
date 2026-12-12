@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loader } from './loader.js';
+import { HOST_SPOT, makeLandingHost } from './landing-host.js';
 import { makeSound } from './sound.js';
 import { makeWaves } from './waves.js';
 import { makeSky, makeClouds, makeEnvironment } from './sky.js';
@@ -49,6 +50,8 @@ async function start() {
   await document.fonts.load('40px Marcellus').catch(() => {}); await document.fonts.load('700 20px Manrope').catch(() => {});
   const ex = makeExhibits({ scene, L, ITEMS, AREAS, POSTS, waves });
   const walk = makeWalk(L);
+  const host = makeLandingHost({ groundY: walk.heightAt(HOST_SPOT.x, HOST_SPOT.z), spawn: L.start, pavilion: L.main, reducedMotion: RM });
+  scene.add(host.root);
   loader.progress(0.92);
   const sound = makeSound({ camera, layout: L, fallFoot: life.fall.foot || null, fallHeight: ((L.islets || []).find((q) => q.fall) || {}).H || 0 });
   await new Promise((r) => setTimeout(r, 30)); sound.prepare();
@@ -172,7 +175,7 @@ async function start() {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   addEventListener('blur', () => { keys.clear(); ptrs.clear(); });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeOverlay(); return; }
+    if (e.key === 'Escape') { if (overlay) closeOverlay(); else if (!dock.hidden) dismissDock(); return; }
     if (overlay || !entered || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'm') { openMap(); return; } if (k === 'g') { openBook(); return; }
@@ -257,11 +260,23 @@ async function start() {
   function tally() { $('#tally').textContent = tallyText(); }
   let toastTimer = 0;
   function toast(kicker, title, sub) { $('#toastK').textContent = kicker; $('#toastT').textContent = title; $('#toastS').textContent = sub; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 4200); }
+  const dock = $('#welcomeDock');
+  const dockKey = 'hideaway.dockWelcomeDismissed';
+  let dockDismissed = false;
+  try { dockDismissed = sessionStorage.getItem(dockKey) === 'yes'; } catch { /* storage is optional */ }
+  function dismissDock(focus = true) {
+    dock.hidden = true; dockDismissed = true;
+    try { sessionStorage.setItem(dockKey, 'yes'); } catch { /* storage is optional */ }
+    if (focus) canvas.focus();
+  }
+  $('#welcomeDismiss').addEventListener('click', () => dismissDock());
+  $('#welcomeGo').addEventListener('click', () => { dismissDock(); goArea('cove'); });
   let here = null;
   function checkArea() {
     const id = P.mode === 'top' ? 'lighthouse' : areaAt(P.x, P.z);
     if (id && id !== here) {
       here = id; $('#here').textContent = AREAS[id].name;
+      if (id !== 'landing' && !dock.hidden) dismissDock(false);
       if (!state.found.has(id)) { state.found.add(id); save(); tally(); ex.setFound(state.found); toast('YOU FOUND', AREAS[id].name, AREAS[id].kind + (AREAS[id].count ? ' · ' + AREAS[id].count + ' to see' : '')); }
     }
   }
@@ -280,7 +295,7 @@ async function start() {
     if (entered && !overlay) move(dt, t);
     const bob = !RM && P.mode === 'walk' && (keys.size || P.route) ? Math.sin(t * 8.5) * 0.025 : 0;
     camera.position.set(P.x, P.y + EYE + bob, P.z); camera.rotation.set(-P.pitch, P.yaw, 0); camera.updateMatrixWorld();
-    if (entered) { sound.update(t); if ((areaClock += dt) > 0.25) { areaClock = 0; checkArea(); } }
+    if (entered) { host.update(t); sound.update(t); if ((areaClock += dt) > 0.25) { areaClock = 0; checkArea(); } }
     waves.update(t); life.update(t, dt, camera); world.update(t, camera); ex.update(t);
     clouds.userData.update(t); sea.shared.uPanoRot.value = cloudRing.state.drift;
     { let on = 0; for (const q of sea.shared.uRip.value) if (q.w > 0 && t - q.z < 6.5 && t >= q.z) on = 1; sea.shared.uRipOn.value = on; }
@@ -290,6 +305,8 @@ async function start() {
     if (marker.visible) marker.rotation.z += dt * 1.5;
     if (frames === 3) loader.ready((withSound) => {
       sound.setMuted(!withSound); showSound(); if (withSound) playMusic(); else { musicOn = false; showMusic(); } entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
+      host.start(timer.getElapsed());
+      if (!dockDismissed) dock.hidden = false;
       canvas.focus(); checkArea();
     });
   }

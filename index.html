@@ -105,7 +105,7 @@
       <div class="harbour-copy">
         <p class="arrival-kicker"><span aria-hidden="true">✦</span> The landing · Paul Hendrie</p>
         <h1 id="ldTitle">The Hideaway</h1>
-        <p class="arrival-deck">A walkable island of teaching apps and games. Start with one small judgement call, or see where the lighthouse takes you.</p>
+        <p class="arrival-deck">A walkable island of teaching apps and games. Step ashore and look around, or go straight to the teaching apps.</p>
         <div class="arrival-actions">
           <button class="arrival-primary" type="button" id="exploreIsland">Explore the island <span aria-hidden="true">↗</span></button>
           <a class="arrival-secondary" href="https://showcase-zeta-azure.vercel.app/">Browse the teaching apps <span aria-hidden="true">↗</span></a>
@@ -115,25 +115,8 @@
           <p id="ldMsg" role="status" aria-live="polite">Raising the island…</p>
         </div>
       </div>
-      <div class="harbour-note" aria-hidden="true"><span></span> The Lighthouse <small>Climb it to uncover the map</small></div>
     </div>
-    <section class="first-exhibit" aria-labelledby="first-title">
-      <header>
-        <p class="arrival-kicker">01 <span></span> The Cove · First exhibit</p>
-        <p class="exhibit-time">About a minute</p>
-      </header>
-      <h2 id="first-title">Which writer used the evidence better?</h2>
-      <p class="exhibit-intro">Two students read the same source. One makes a claim the study can support. Which one?</p>
-      <blockquote><strong>Source note <span>(fictional)</span></strong> In a survey of 82 first-year students at one university, students who chose to join a weekly writing group reported feeling more confident about writing. The study did not measure grades.</blockquote>
-      <fieldset class="exhibit-choices">
-        <legend class="arrival-sr">Choose the stronger claim</legend>
-        <button type="button" data-choice="a" aria-pressed="false" aria-controls="exhibitFeedback"><span>A</span> Weekly writing groups improve first-year students’ writing.</button>
-        <button type="button" data-choice="b" aria-pressed="false" aria-controls="exhibitFeedback"><span>B</span> At one university, first-year students who opted into a weekly writing group reported feeling more confident about writing.</button>
-      </fieldset>
-      <div id="exhibitFeedback" class="exhibit-feedback" aria-live="polite"></div>
-      <p class="exhibit-footer">Try the full activity in <a href="https://sauce-code-beta.vercel.app/" target="_blank" rel="noopener">Sauce Code <span aria-label="(opens in a new tab)">↗</span></a>, an exhibit about using sources.</p>
-    </section>
-    <noscript><p class="arrival-noscript">The island and the interactive exhibit need JavaScript. You can still use the teaching apps link above.</p></noscript>
+    <noscript><p class="arrival-noscript">The 3D island needs JavaScript. You can still browse the teaching apps.</p></noscript>
   </div>
 </section>
 
@@ -151,6 +134,15 @@
 <div id="toast" aria-live="polite"><div class="in"><small id="toastK">YOU FOUND</small><b id="toastT"></b><span id="toastS"></span></div></div>
 <div id="tip" hidden></div>
 <div id="hint" hidden>Walk with W A S D or click the ground · drag to look · G for the guidebook</div>
+<aside id="welcomeDock" aria-label="Welcome from Paul" hidden>
+  <div>
+    <span class="dock-signer">Paul · The Landing</span>
+    <strong>Welcome to the lagoon!</strong>
+    <p>The Cove is just across the stepping stones.</p>
+    <button type="button" id="welcomeGo">Go to the Cove <span aria-hidden="true">↗</span></button>
+  </div>
+  <button type="button" id="welcomeDismiss" aria-label="Dismiss welcome">×</button>
+</aside>
 <button id="climbDown" hidden>Climb back down</button>
 <div class="credit">Lagoon, stone and water by <a href="https://iamtechartist.com/">Techartist</a> (MIT licence) · apps and games by Paul Hendrie</div>
 
