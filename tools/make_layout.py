@@ -108,10 +108,14 @@ L['start'] = {"x": 4.0, "z": 42.0, "yaw": 0.08}
 # ---------- exhibits ----------
 EX = []
 def face(px, pz, tx, tz): return math.atan2(tx - px, tz - pz)   # yaw whose forward (sin, cos) points at the target
-# the Cove: framed panels in six of the rotunda's arches, facing the fountain
-for k, deg in enumerate((61.9, 97.9, 133.9, 205.9, 313.9, 349.9)):
+# the Cove: framed panels in seven of the rotunda's arches, facing the fountain
+for k, deg in enumerate((61.9, 97.9, 133.9, 205.9, 313.9, 349.9, 241.9)):
     a = math.radians(deg); x, z = 4.55 * math.cos(a), -4.55 * math.sin(a)
-    EX.append({"slot": "cove%d" % k, "x": round(x, 2), "z": round(z, 2), "y": 1.3, "yaw": round(face(x, z, 0, 0), 3), "kind": "frame", "view": 1.75})
+    yaw = face(x,z,0,0)
+    EX.append({"slot": "cove%d" % k, "x": round(x, 2), "z": round(z, 2), "y": 1.3, "yaw": round(yaw, 3), "kind": "frame", "view": 1.35 if k == 6 else 1.75})
+    if k == 6:  # protect the new display without closing the arrival and terrace routes
+        for offset in (-.58, 0, .58):
+            walk["obst"].append([round(x + offset * math.cos(yaw),2), round(z - offset * math.sin(yaw),2), .37])
 # the Causeway: tablets beside the stones between the far pavilion and the arch
 cw = L['stones']['causeway']
 def along(pts, s):

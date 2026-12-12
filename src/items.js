@@ -60,6 +60,16 @@ export const ITEMS = {
   "img": "ex/bookz.jpg",
   "kind": "app"
  },
+ "cove6": {
+  "id": "analytica",
+  "area": "cove",
+  "title": "Analytica",
+  "tag": "Reading · Live annotation",
+  "desc": "Highlight a shared text, discuss it in live margin threads, then compare what the class noticed with the tutor’s annotations. Students join by code.",
+  "url": "https://analytica-x06t.onrender.com/",
+  "img": "ex/analytica.jpg",
+  "kind": "app"
+ },
  "cause0": {
   "id": "physics-reasoning",
   "area": "causeway",

@@ -70,3 +70,13 @@ test('multiplayer exhibits moved once and have a walkable approach at deck heigh
   assert.ok(!walk.ok(105,28), 'the old stack itself is not navigable');
   assert.ok(!walk.ok(106,14), 'open water beside the new crossing stays nonwalkable');
 });
+
+test('Analytica occupies a separate Cove arch without blocking main arrival', () => {
+  const e=layout.exhibits.find(e=>e.slot==='cove6');
+  assert.ok(e&&e.kind==='frame');
+  const x=e.x+Math.sin(e.yaw)*e.view,z=e.z+Math.cos(e.yaw)*e.view;
+  assert.ok(walk.route(layout.start.x,layout.start.z,x,z));
+  assert.ok(walk.ok(x,z)&&!walk.ok(e.x,e.z));
+  assert.ok(walk.clear(1.4,6.6,1.4,4.25));
+  assert.equal(layout.exhibits.filter(e=>e.slot.startsWith('cove')).length,7);
+});

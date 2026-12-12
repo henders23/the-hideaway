@@ -2,7 +2,7 @@
 // guidebook before it has been found. Fingerposts name where each path goes and what kind of thing lies that way.
 export const AREAS = {
   landing: { name: 'The Landing', kind: 'Where every visit starts', blurb: 'Step ashore. Paths and bridges lead everywhere from the Cove ahead.', clue: '', spot: [5, 38, Math.PI] },
-  cove: { name: 'The Cove', kind: 'Language and literacy apps', blurb: 'Six apps for academic English: daily writing and speaking practice, feedback on drafts, using sources, and help with reading.', count: 6, clue: 'The great domed pavilion straight ahead of the landing.', spot: [0, 3.5, 0] },
+  cove: { name: 'The Cove', kind: 'Language and literacy apps', blurb: 'Seven apps for academic English, including writing feedback, speaking practice, using sources, and live close reading.', count: 7, clue: 'The great domed pavilion straight ahead of the landing.', spot: [0, 3.5, 0] },
   lighthouse: { name: 'The Lighthouse', kind: 'A view over the whole island', blurb: 'Click the tower to climb to the lantern gallery. From the top the map fills in.', clue: 'The tall tower on the bridges east of the Cove. Climb it to see everything.', spot: [57.6, -22.6, -1.9] },
   causeway: { name: 'The Causeway', kind: 'Apps across the disciplines', blurb: 'Six apps made with subject colleagues: nuclear physics, history, media literacy and the health sciences, set on stone tablets.', count: 6, clue: 'A limestone causeway runs north from the furthest pavilion towards the rock arch.', spot: [82, -18, 0] },
   falls: { name: 'Where the Water Falls', kind: 'A crossroads', blurb: 'Three ways meet here. One of them goes into the rock beside the waterfall.', clue: 'Follow the stones north from the first small pavilion.', spot: [22, -62, Math.PI * 0.95] },
