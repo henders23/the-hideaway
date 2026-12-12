@@ -144,7 +144,15 @@ async function start() {
   canvas.addEventListener('pointermove', (e) => {
     if (down && ptrs.has(e.pointerId)) {
       const dx = e.movementX, dy = e.movementY; down.drag += Math.abs(dx) + Math.abs(dy);
-      if (down.drag > 5) { canvas.classList.add('drag'); const k = (e.pointerType === 'touch' ? 0.006 : 0.0042); P.yaw -= dx * k; P.pitch = Math.max(-1.2, Math.min(1.1, P.pitch - dy * k * 0.85)); if (P.fly) P.fly = null; hintOff(); }
+      if (down.drag > 5) {
+        canvas.classList.add('drag');
+        const k = e.pointerType === 'touch' ? 0.006 : 0.0042;
+        const vertical = e.pointerType === 'mouse' ? dy : -dy;
+        P.yaw -= dx * k;
+        P.pitch = Math.max(-1.2, Math.min(1.1, P.pitch + vertical * k * 0.85));
+        if (P.fly) P.fly = null;
+        hintOff();
+      }
       return;
     }
     if (!entered || overlay || e.pointerType !== 'mouse') return;
