@@ -20,23 +20,6 @@
   .serif { font-family: Marcellus, Georgia, serif; font-weight: 400; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-  #ld { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: radial-gradient(120% 90% at 50% 110%, #7fe0e0 0%, #1aa3b8 30%, #0c5f9c 62%, #0a2e6e 100%); color: var(--cream); transition: opacity .8s; }
-  #ld.gone { opacity: 0; pointer-events: none; }
-  #ld .card { width: min(600px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  #ld h1 { margin: 0; font: 400 clamp(44px, 8vw, 78px)/1 Marcellus, Georgia, serif; letter-spacing: .02em; text-shadow: 0 3px 24px rgba(0,0,0,.25); }
-  #ld .lede { margin: 0; font-size: 18px; max-width: 500px; color: #e8fbff; }
-  #ld .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
-  #ld .keys div { background: rgba(5, 30, 70, .45); border: 1px solid rgba(251, 246, 234, .25); border-radius: 14px; padding: 12px 10px; font-size: 13.5px; }
-  #ld .keys b { display: block; font: 400 18px/1.2 Marcellus, Georgia, serif; color: #ffe39c; margin-bottom: 4px; }
-  #ld .bar { width: min(300px, 80%); height: 7px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; }
-  #ld .bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #ffe39c; transition: width .3s; }
-  #ld .go { display: none; flex-direction: column; align-items: center; gap: 10px; }
-  #ld.ready .go { display: flex; } #ld.ready .bar, #ld.ready #ldMsg { display: none; }
-  #goSound { background: #ffe39c; color: var(--navy); font-size: 16px; min-height: 52px; padding: 0 30px; }
-  #goQuiet { background: none; color: var(--cream); text-decoration: underline; text-underline-offset: 4px; min-height: 36px; }
-  #ld small { font-size: 12.5px; color: #cdeff6; } #ld small a { color: var(--cream); }
-  @media (max-width: 620px) { #ld .keys { grid-template-columns: minmax(0, 1fr); } }
-
   #hud { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; flex-wrap: wrap; }
   #hud .where { background: rgba(251, 246, 234, .92); border-radius: 14px; padding: 9px 14px; box-shadow: 0 6px 20px rgba(0, 20, 60, .18); pointer-events: auto; }
   #hud .where b { display: block; font: 400 20px/1.15 Marcellus, Georgia, serif; }
@@ -92,19 +75,48 @@
 </style>
 </head>
 <body>
-<section id="ld" aria-labelledby="ldTitle">
-  <div class="card">
-    <h1 id="ldTitle">The Hideaway</h1>
-    <p class="lede">An island of learning apps and games. Wander the pavilions, cross the stepping stones and find what is hidden in the caves. Click anything that catches your eye.</p>
-    <div class="keys">
-      <div><b>Walk</b>W A S D or the arrow keys, or click where you want to go</div>
-      <div><b>Look</b>Drag with the mouse or a finger</div>
-      <div><b>Find your way</b>G for the guidebook, M for the map</div>
+<section id="ld" class="arrival" aria-labelledby="ldTitle">
+  <div class="arrival-inner">
+    <div class="harbour">
+      <svg class="harbour-art" aria-hidden="true" viewBox="0 0 1100 460" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="dusk" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#091c35"/><stop offset=".58" stop-color="#355b69"/><stop offset="1" stop-color="#d8a575"/></linearGradient>
+          <linearGradient id="tide" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#416e75"/><stop offset="1" stop-color="#0b2d3a"/></linearGradient>
+          <linearGradient id="beam"><stop stop-color="#fff0b1" stop-opacity=".72"/><stop offset="1" stop-color="#fff0b1" stop-opacity="0"/></linearGradient>
+          <radialGradient id="sun"><stop stop-color="#ffe7ac" stop-opacity=".68"/><stop offset="1" stop-color="#ffe7ac" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path fill="url(#dusk)" d="M0 0h1100v460H0z"/>
+        <ellipse cx="780" cy="208" rx="252" ry="182" fill="url(#sun)"/>
+        <g fill="none" stroke="#f7ddae" stroke-opacity=".17"><path d="M178 159q277-36 609 7t313-3M390 202q233-18 538 5t172-3M630 121q233-17 470 7"/></g>
+        <path fill="#456574" d="M0 264l96-15 124 8 80-23 89 9 183 10 110-29 74 2 125 22 117-32 102 11v164H0z"/>
+        <path fill="url(#tide)" d="M0 277q316-15 549 0t551-1v184H0z"/>
+        <g fill="none" stroke="#c5d7ce" stroke-opacity=".28"><path d="M0 323q177-9 341 0m-228 30q174-10 278 0m20-37q101-8 182 0m77 29q188-15 430 0m-620 44q240-13 432 0m-620 47q86-15 190-2m184-132q114-7 222 2"/></g>
+        <path fill="#112e3a" d="M482 373l122-14 41-42 72-17 32-33 61-19 57 9 56 22 55 4 38 28 48 1 36 25v123H481z"/>
+        <path fill="#22434b" d="M656 319l61-19 32-33 61-19 57 9-60 8-38 31-15 24-70 20-22 30-88 6 56-27z"/>
+        <path fill="#0b2430" d="M0 407l117-30 95 14 66-12 88 34 72-7 54 18 145-12 31 48H0zm745 53 49-46 105-12 60-32 76 19 65-13v84z"/>
+        <path fill="url(#beam)" d="M811 136l289-39v93l-289-43z"/>
+        <path fill="#e5d5a9" d="M802 147h17l9 108h-36z"/><path fill="#b2ad96" d="M812 153h7l9 102h-14z"/>
+        <path fill="#bd7252" d="M800 165h21l2 18h-25zM796 205h29l2 19h-33z"/>
+        <path fill="#f8dc8c" d="M803 130h15v17h-15z"/><path fill="#18343c" d="M797 130l14-16 13 16zM797 146h26v4h-26zM806 253v-16h9v16z"/>
+        <circle cx="810" cy="138" r="4" fill="#fffae3"/>
+        <g fill="none" stroke="#e6b980" stroke-opacity=".62" stroke-width="2"><path d="M754 339q42-7 81-8m-53 19q69-8 120-4m-170 16q56-7 94-5"/></g>
+        <g fill="none" stroke="#102735" stroke-width="2.1"><path d="M679 158q8-6 13 0 5-6 13 0m-140 26q6-5 10 0 4-5 10 0m408 32q6-5 10 0 4-5 10 0"/></g>
+      </svg>
+      <div class="harbour-copy">
+        <p class="arrival-kicker"><span aria-hidden="true">✦</span> The landing · Paul Hendrie</p>
+        <h1 id="ldTitle">The Hideaway</h1>
+        <p class="arrival-deck">A walkable island of teaching apps and games. Step ashore and look around, or go straight to the teaching apps.</p>
+        <div class="arrival-actions">
+          <button class="arrival-primary" type="button" id="exploreIsland">Explore the island <span aria-hidden="true">↗</span></button>
+          <a class="arrival-secondary" href="https://showcase-zeta-azure.vercel.app/">Browse the teaching apps <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="arrival-load" id="islandLoad" hidden>
+          <div class="bar" aria-hidden="true"><i></i></div>
+          <p id="ldMsg" role="status" aria-live="polite">Raising the island…</p>
+        </div>
+      </div>
     </div>
-    <div class="bar" aria-hidden="true"><i></i></div>
-    <span id="ldMsg">Raising the island…</span>
-    <div class="go"><button id="goSound">Step ashore</button><button id="goQuiet">Step ashore without sound</button></div>
-    <small>Prefer a plain list? <a href="https://showcase-zeta-azure.vercel.app/">See all the apps on one page</a></small>
+    <noscript><p class="arrival-noscript">The 3D island needs JavaScript. You can still browse the teaching apps.</p></noscript>
   </div>
 </section>
 
@@ -122,6 +134,25 @@
 <div id="toast" aria-live="polite"><div class="in"><small id="toastK">YOU FOUND</small><b id="toastT"></b><span id="toastS"></span></div></div>
 <div id="tip" hidden></div>
 <div id="hint" hidden>Walk with W A S D or click the ground · drag to look · G for the guidebook</div>
+<aside id="islandGuide" aria-label="Paul, island guide" data-state="idle" hidden>
+  <div id="guidePortrait" class="guide-portrait" aria-hidden="true">
+    <img class="guide-point" src="./guide/guide-hud-point.webp" alt="" width="450" height="415">
+    <img class="guide-wave guide-wave-base" src="./guide/guide-hud-wave.webp" alt="" width="450" height="415">
+    <img class="guide-wave guide-wave-hand" src="./guide/guide-hud-wave.webp" alt="" width="450" height="415">
+  </div>
+  <div class="guide-controls">
+    <section id="guideBubble" aria-labelledby="guideTitle" hidden>
+      <div class="guide-copy">
+        <p id="guideKicker"></p>
+        <h2 id="guideTitle"></h2>
+        <p id="guideText"></p>
+        <button type="button" id="guideAction" hidden></button>
+      </div>
+    </section>
+    <button type="button" id="guideToggle" aria-controls="guidePortrait guideBubble" aria-expanded="false">Hide guide</button>
+  </div>
+</aside>
+<p id="guideAnnouncement" class="guide-sr" aria-live="polite" aria-atomic="true"></p>
 <button id="climbDown" hidden>Climb back down</button>
 <div class="credit">Lagoon, stone and water by <a href="https://iamtechartist.com/">Techartist</a> (MIT licence) · apps and games by Paul Hendrie</div>
 
@@ -156,6 +187,6 @@
     <div class="grid" id="bookList"></div>
   </div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/landing.js"></script>
 </body>
 </html>

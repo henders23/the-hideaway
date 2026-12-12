@@ -453,7 +453,7 @@ def bridge(m, det, a, b, seed):
 
 
 
-# ---------- the island's additions: platforms, stepping stones, caves ----------
+# ---------- the island's additions: platforms and caves ----------
 def platform(m, det, veg, P, seed):
     """A round stone landing: a plinth in the water, a tiled band, a paved top and a balustrade open where paths arrive."""
     c = (P['x'], -P['z']); R = P['R']; deck = P['deck']
@@ -474,19 +474,6 @@ def platform(m, det, veg, P, seed):
         if any(abs((a - b + pi) % (2 * pi) - pi) < half + 0.4 for b in angs): a += 1.2
         x, y = c[0] + (R - 0.6) * cos(a), c[1] + (R - 0.6) * sin(a); zp = pot(m, x, y, deck, 0.32, 0.46, seed + k)
         (cypress(veg, x, y, zp, 3.0, 0.34, seed + 10 + k) if k == 0 else shrub(veg, x, y, zp, 0.55, seed + 20 + k))
-
-
-def stones(m, pts, top, seed, gap=1.75, r=0.52):
-    """Round stepping stones along a path: plinths of stone with a band of tile at the waterline, a little off line."""
-    P = [Vector((p[0], -p[1])) for p in pts]; rnd = random.Random(seed); out = []
-    for i in range(len(P) - 1):
-        a, b = P[i], P[i + 1]; d = (b - a).length; n = max(1, int(round(d / gap)))
-        for k in range(n + (1 if i == len(P) - 2 else 0)):
-            q = a.lerp(b, k / n); out.append(q)
-    for k, q in enumerate(out):
-        side = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.10; rr = r * rnd.uniform(0.92, 1.12); h = top + rnd.uniform(-0.02, 0.02)
-        prof = [(rr + 0.22, BOTTOM), (rr + 0.22, -0.10), (rr + 0.12, 0.0), (rr + 0.12, 0.13), (rr + 0.02, 0.16), (rr + 0.02, h - 0.05), (rr - 0.04, h), (0.0, h)]
-        lathe(m, prof, 18, lambda i, j, kk=k: (tile(j, kk, seed) if i == 3 else (GOLD if i == 4 and j % 6 == 0 else var(STONE_L if i >= 6 else STONE, hsh(kk, j // 3, seed), 0.05))), center=(q.x + side.x, q.y + side.y))
 
 
 def cave(rock, veg, C, seed):
@@ -702,7 +689,7 @@ def build_all(sc):
     small_pavilion(m, det, veg, 'p2', 130, ['tower'])
     if 'p3' in L: small_pavilion(m, det, veg, 'p3', 150, [])
     for k, P in enumerate(L.get('platforms', [])): platform(m, det, veg, P, 160 + k)
-    for k, (nm, pts) in enumerate(L.get('stones', {}).items()): stones(m, pts, L.get('stoneTop', 0.35), 170 + k)
+    # Causeways are made at runtime from the walk layout (src/causeways.js).
     for k, (a, b) in enumerate((('main', 'p1'), ('p1', 'tower'), ('tower', 'p2'))): bridge(m, det, a, b, 140 + k)
     mat = albedo_material()
     rock = Mesh(); islets(rock, veg)

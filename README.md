@@ -1,6 +1,6 @@
 # The Hideaway
 
-A walkable island of learning apps and games by Paul Hendrie. Step ashore at the landing, walk the pavilions and stepping stones, climb the lighthouse and find what is hidden in the caves. Every exhibit opens the real app or game.
+A walkable island of learning apps and games by Paul Hendrie. Step ashore at the landing, walk the pavilions and limestone causeways, climb the lighthouse and find what is hidden in the caves. Every exhibit opens the real app or game.
 
 *Built on [Water World](https://github.com/iamtechartist/water-world) by Techartist, MIT licence.*
 
@@ -15,7 +15,7 @@ Fingerposts, area boards and a guidebook (G) say what kind of thing lies in each
 
 ## Built on Water World
 
-The lagoon, the stone, the rock, the water and the sound come from [Water World](https://github.com/iamtechartist/water-world) by Techartist, used under the MIT licence (see [LICENSE](LICENSE)). This version adds the island's new pieces to the Blender build (`art/build.py`: landings, stepping stones, the two caves and the cliffs round the hidden lagoon), a walking camera, the exhibits and guides, and a lighter default setting: the water mirrors only the sky, and the page lowers its resolution on slower machines (add `?mirror` to the address for full reflections).
+The lagoon, the stone, the rock, the water and the sound come from [Water World](https://github.com/iamtechartist/water-world) by Techartist, used under the MIT licence (see [LICENSE](LICENSE)). This version adds the island's new pieces to the Blender build (`art/build.py`: landings, the two caves and the cliffs round the hidden lagoon), runtime limestone causeways and their walkable surfaces, a walking camera, the exhibits and guides, and a lighter default setting: the water mirrors only the sky, and the page lowers its resolution on slower machines (add `?mirror` to the address for full reflections).
 
 ## Run it
 

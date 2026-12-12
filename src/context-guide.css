@@ -1,0 +1,64 @@
+/* The guide belongs to the page, above the game canvas and below the HUD and dialogs. */
+#islandGuide {
+  --guide-ink:#183443; --guide-paper:#fbf3df; --guide-edge:#ecbd6d;
+  position:fixed; z-index:9;
+  left:max(12px,env(safe-area-inset-left)); bottom:max(10px,env(safe-area-inset-bottom));
+  display:flex; gap:clamp(8px,1vw,16px); align-items:flex-end;
+  max-width:min(610px,calc(100vw - 24px)); pointer-events:none;
+}
+.guide-portrait {
+  position:relative; flex:0 0 auto; isolation:isolate;
+  width:clamp(86px,16vw,184px); aspect-ratio:450/415;
+  filter:drop-shadow(0 5px 7px #030f17af);
+}
+.guide-portrait img {
+  position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain;
+  pointer-events:none; transform-origin:45% 96%; transition:opacity .19s ease-out;
+}
+.guide-wave { opacity:0; }
+.guide-wave-base { clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 42%,26.2% 42%,26.2% 15%,0 15%); }
+.guide-wave-hand { clip-path:inset(15% 73.8% 54% 0); transform-origin:10.6% 42%; }
+#islandGuide.is-waving .guide-wave { opacity:1; }
+#islandGuide.is-waving .guide-wave-hand { animation:guide-hello 1.48s ease-in-out 1; }
+#islandGuide.is-waving .guide-point { opacity:0; }
+@keyframes guide-hello { 0%,100% { transform:rotate(0); } 18%,55% { transform:rotate(-13deg); } 36%,74% { transform:rotate(13deg); } }
+
+.guide-controls { flex:1 1 auto; min-width:0; display:grid; justify-items:start; align-items:end; gap:5px; padding-bottom:7px; }
+#guideBubble {
+  position:relative; isolation:isolate; width:min(100%,365px); min-width:0;
+  border:2px solid var(--guide-edge); border-radius:19px;
+  background:var(--guide-paper); color:var(--guide-ink); box-shadow:0 8px 22px #0c23276b;
+}
+#guideBubble::before {
+  content:""; position:absolute; width:14px; height:14px; left:-8px; bottom:19px;
+  transform:rotate(45deg); border-left:2px solid var(--guide-edge); border-bottom:2px solid var(--guide-edge);
+  background:var(--guide-paper); border-radius:2px; z-index:-1;
+}
+.guide-copy { padding:clamp(9px,1.5vw,15px); max-height:min(35vh,215px); overflow-y:auto; overscroll-behavior:contain; pointer-events:auto; }
+#guideKicker { margin:0; color:#397076; font-size:.63rem; font-weight:800; letter-spacing:.115em; text-transform:uppercase; }
+#guideTitle { margin:.12rem 0 .28rem; font:400 clamp(1.2rem,2.1vw,1.65rem)/1.08 Marcellus,Georgia,serif; text-wrap:balance; }
+#islandGuide[data-kind="welcome"] #guideTitle { font-size:clamp(1.43rem,3vw,2.28rem); }
+#guideText { margin:0; font-size:clamp(.80rem,1.5vw,.92rem); line-height:1.48; overflow-wrap:anywhere; }
+#guideAction,#guideToggle { pointer-events:auto; min-height:44px; }
+#guideAction { margin:.38rem 0 0; padding:0 .65rem; border-radius:8px; background:#1f5f63; color:#fff9eb; font-size:.79rem; }
+#guideAction:hover { background:#184648; }
+#guideToggle { padding:0 .65rem; border:1px solid #e5c5809f; border-radius:9px; background:#142e3aec; color:#fff4d8; font-size:.73rem; }
+#guideToggle:hover { background:#29515b; }
+#islandGuide[data-state="idle"] .guide-portrait { width:clamp(82px,11vw,126px); }
+#islandGuide[data-state="collapsed"] .guide-portrait { display:none; }
+#islandGuide[data-state="collapsed"] .guide-controls { padding-bottom:0; }
+.guide-sr { position:absolute; clip-path:inset(50%); overflow:hidden; height:1px; width:1px; padding:0; margin:-1px; white-space:nowrap; }
+body:has(#islandGuide:not([hidden])) .credit { left:auto; right:12px; text-align:right; max-width:48vw; }
+@media (max-width:520px) {
+  #islandGuide { left:max(9px,env(safe-area-inset-left)); max-width:calc(100vw - 18px); gap:8px; }
+  .guide-portrait { width:clamp(80px,23vw,107px); }
+  #guideBubble { border-radius:13px; }
+  body:has(#islandGuide[data-state="open"]:not([hidden])) #hint { display:none; }
+}
+@media (max-height:440px) {
+  .guide-portrait { width:clamp(67px,17vh,111px); }
+  .guide-copy { max-height:42vh; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .guide-portrait img,#islandGuide.is-waving .guide-wave { animation:none; transition:none; }
+}

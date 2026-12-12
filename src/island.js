@@ -1,16 +1,28 @@
-// Where people can walk: discs (decks, landings, cave floors) and segments (bridges, stairs, stepping stones), with
+// Where people can walk: discs (decks, landings, cave floors) and segments (bridges, stairs, causeways), with
 // round obstacles (columns, the fountain, exhibits). Height comes from whatever the visitor stands on. A small graph
 // over the same shapes finds a way along the paths when someone clicks somewhere far off.
+import { causewayRoutes, causewayWalkSegments } from './causeway-plan.js';
+
 export function makeWalk(L) {
-  const discs = L.walk.discs, segs = L.walk.segs, obst = L.walk.obst;
+  const discs = L.walk.discs, paths = causewayRoutes(L), oldSegs = L.walk.segs, obst = L.walk.obst;
+  const segs = [...oldSegs, ...causewayWalkSegments(paths)];
   function heightAt(x, z) {
     let best = -Infinity;
     for (const d of discs) { const dx = x - d[0], dz = z - d[1]; if (dx * dx + dz * dz <= d[2] * d[2] && d[3] > best) best = d[3]; }
-    for (const s of segs) {
+    for (const s of oldSegs) {
       const vx = s[3] - s[0], vz = s[4] - s[1], l2 = vx * vx + vz * vz || 1e-6;
       const t = Math.max(0, Math.min(1, ((x - s[0]) * vx + (z - s[1]) * vz) / l2));
       const px = s[0] + vx * t - x, pz = s[1] + vz * t - z;
       if (px * px + pz * pz <= (s[6] / 2) * (s[6] / 2)) { const y = s[2] + (s[5] - s[2]) * t; if (y > best) best = y; }
+    }
+    for (const {nodes: p} of paths) for (let i = 1; i < p.length; i++) {
+      const [a,b,y,w] = p[i - 1], [c,d,Y,W] = p[i], vx = c - a, vz = d - b;
+      const u = ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz);
+      // Unlike the older capsules, keep the tapered ramps from leaking under
+      // a cave floor when a shorter, higher segment ends beside the mouth.
+      if (u < -.015 || u > 1.015) continue;
+      const t = Math.min(1, Math.max(0, u)), width = (w + (W - w) * t) * .5 - .10;
+      if ((x - a - vx * t) ** 2 + (z - b - vz * t) ** 2 <= width * width) best = Math.max(best, y + (Y - y) * t);
     }
     return best;
   }
@@ -26,7 +38,16 @@ export function makeWalk(L) {
   // ---- the graph: disc centres (and a ring of points round the big ones), segment ends ----
   const nodes = [];
   const add = (x, z) => { if (!ok(x, z)) return; for (const n of nodes) if (Math.hypot(n.x - x, n.z - z) < 0.5) return; nodes.push({ x, z, e: [] }); };
-  for (const d of discs) { add(d[0], d[1]); if (d[2] > 3.5) for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; add(d[0] + Math.cos(a) * d[2] * 0.86, d[1] + Math.sin(a) * d[2] * 0.86); } }
+  for (const d of discs) {
+    add(d[0], d[1]);
+    if (d[2] <= 3.5) continue;
+    // Keep routes connected where the Cove's columns sit between the arrival
+    // ramp and the upper bridges. The outer ring gives the graph room to pass.
+    for (const [count, radius] of [[12, .70], [24, .92]]) for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2;
+      add(d[0] + Math.cos(a) * d[2] * radius, d[1] + Math.sin(a) * d[2] * radius);
+    }
+  }
   for (const s of segs) { add(s[0], s[1]); add(s[3], s[4]); const n = Math.floor(Math.hypot(s[3] - s[0], s[4] - s[1]) / 4); for (let k = 1; k < n; k++) add(s[0] + ((s[3] - s[0]) * k) / n, s[1] + ((s[4] - s[1]) * k) / n); }
   for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
     const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.z - b.z);
