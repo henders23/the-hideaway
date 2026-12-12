@@ -122,14 +122,42 @@ async function start() {
   marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
   // ---- the lighthouse ----
-  const T = L.tower, topY = T.deck + 11.0, ringR = 2.08;
-  function climb() {
-    if (P.mode !== 'walk') return; P.mode = 'climb'; P.route = null; marker.visible = false;
-    const a0 = Math.atan2(P.z - T.z, P.x - T.x); P.climb = { t: 0, a0, sx: P.x, sz: P.z, sy: P.y, up: true };
+  const T = L.tower, topY = T.deck + 11.0, ringR = 2.08, climbRange = 4.4;
+  const climbUp = $('#climbUp'), climbBack = $('#climbDown');
+  const approaches = [[T.x - 2.2, T.z + .6], [T.x + 2, T.z + 1.03]];
+  const onTowerDeck = () => Math.hypot(P.x - T.x, P.z - T.z) <= climbRange &&
+    Math.abs(P.y - T.deck) <= .45 && walk.ok(P.x, P.z);
+  let towerFoot = approaches[0];
+  function updateTowerControls() {
+    climbUp.hidden = !entered || !!overlay || !!P.fly || P.mode !== 'walk' || !onTowerDeck();
+    climbBack.hidden = !entered || !!overlay || !!P.fly || P.mode !== 'top';
   }
-  function climbDown() { if (P.mode !== 'top') return; P.mode = 'climb'; P.climb = { t: 0, a0: P.tower, up: false }; $('#climbDown').hidden = true; }
-  $('#climbDown').addEventListener('click', climbDown);
-
+  function climb() {
+    if (!entered || overlay || P.fly || P.mode !== 'walk' || !onTowerDeck()) return false;
+    towerFoot = [P.x, P.z];
+    const a0 = Math.atan2(P.z - T.z, P.x - T.x);
+    P.mode = 'climb'; P.route = P.then = null; keys.clear(); marker.visible = false;
+    P.climb = { t: 0, a0, a1: a0 + Math.PI * 2.4, r0: Math.hypot(P.x - T.x, P.z - T.z), r1: ringR, y0: P.y, y1: topY, up: true };
+    updateTowerControls(); canvas.focus(); return true;
+  }
+  function requestTowerClimb() {
+    if (!entered || overlay || P.fly || P.mode !== 'walk' || climb()) return;
+    const distance = ([x, z]) => Math.hypot(P.x - x, P.z - z);
+    for (const [x, z] of [...approaches].sort((a, b) => distance(a) - distance(b))) {
+      if (goRoute(x, z, climb)) break;
+    }
+  }
+  function climbDown() {
+    if (!entered || overlay || P.fly || P.mode !== 'top') return;
+    const [x, z] = walk.ok(...towerFoot) ? towerFoot : approaches.find(([x, z]) => walk.ok(x, z)) || approaches[0];
+    const a = Math.atan2(z - T.z, x - T.x);
+    P.mode = 'climb'; keys.clear();
+    P.climb = { t: 0, a0: P.tower, a1: P.tower + angTo(P.tower, a) - Math.PI * 2,
+      r0: ringR, r1: Math.hypot(x - T.x, z - T.z), y0: topY, y1: walk.heightAt(x, z), up: false };
+    updateTowerControls(); canvas.focus();
+  }
+  climbUp.addEventListener('click', requestTowerClimb);
+  climbBack.addEventListener('click', climbDown);
   // ---- picking ----
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const areaAt = (x, z) => { let best = null, bd = Infinity; for (const a of L.areas) { const d = Math.hypot(x - a.x, z - a.z); if (d < a.r && d / a.r < bd) { bd = d / a.r; best = a.id; } } return best; };
@@ -139,7 +167,8 @@ async function start() {
     for (const h of ray.intersectObjects(ex.clickables, true)) {
       let o = h.object; while (o && !o.userData.hit) o = o.parent; if (!o) continue;
       const d = o.userData.hit;
-      if (h.distance > (d.type === 'tower' ? 60 : 30)) break;
+      if (h.distance > 60) break;
+      if (h.distance > 30 && d.type !== 'tower') continue;
       if (d.type === 'exhibit' && (d.item.area === 'grotto' || d.item.area === 'workshop') && here !== d.item.area) break;   // no clicking through rock
       return { hit: d, floor: null };
     }
@@ -148,7 +177,7 @@ async function start() {
   }
   function act(hit) {
     if (hit.type === 'exhibit') openCard(hit);
-    else if (hit.type === 'tower') { if (Math.hypot(P.x - T.x, P.z - T.z) < 9) climb(); else goRoute(T.x - 2.2, T.z + 0.6, climb); }
+    else if (hit.type === 'tower') requestTowerClimb();
     else if (hit.type === 'guide' || hit.type === 'post') openBook();
   }
   function goRoute(x, z, then) {
@@ -316,6 +345,7 @@ async function start() {
     timer.update(ts); const t = timer.getElapsed(), dt = Math.min(Math.max(t - tPrev, 0), 0.05); tPrev = t;
     if (!canvas.clientWidth || document.hidden) return;
     if (entered && !overlay) move(dt, t);
+    if (entered) updateTowerControls();
     const bob = !RM && P.mode === 'walk' && (keys.size || P.route) ? Math.sin(t * 8.5) * 0.025 : 0;
     camera.position.set(P.x, P.y + EYE + bob, P.z); camera.rotation.set(-P.pitch, P.yaw, 0); camera.updateMatrixWorld();
     if (entered) {
@@ -359,14 +389,15 @@ async function start() {
     }
     if (P.mode === 'climb') {
       const c = P.climb; c.t = Math.min(1, c.t + dt / (RM ? 0.05 : 3.2)); const k = c.t * c.t * (3 - 2 * c.t);
-      const a = c.a0 + (c.up ? k : 1 - k) * Math.PI * 2.4, r = 3.4 + 2.6 * Math.sin(Math.PI * k), y0 = T.deck, y1 = topY;
-      P.x = T.x + Math.cos(a) * (c.up ? r : r); P.z = T.z + Math.sin(a) * r; P.y = c.up ? y0 + (y1 - y0) * k : y1 + (y0 - y1) * k;
+      const a = c.a0 + (c.a1 - c.a0) * k, r = c.r0 + (c.r1 - c.r0) * k + 1.8 * Math.sin(Math.PI * k);
+      P.x = T.x + Math.cos(a) * r; P.z = T.z + Math.sin(a) * r; P.y = c.y0 + (c.y1 - c.y0) * k;
       P.yaw = Math.atan2(-(T.x - P.x), -(T.z - P.z)) + Math.PI * 0.5 * (c.up ? 1 : -1) * 0.4; P.pitch = 0.05;
       if (c.t >= 1) {
-        if (c.up) { P.mode = 'top'; P.tower = a; P.x = T.x + Math.cos(a) * ringR; P.z = T.z + Math.sin(a) * ringR; P.y = topY; $('#climbDown').hidden = false;
+        if (c.up) { P.mode = 'top'; P.tower = a;
           const first = !state.revealed; state.revealed = true; state.found.add('lighthouse'); save(); tally(); ex.setFound(state.found);
           toast(first ? 'THE WHOLE ISLAND' : 'THE LANTERN GALLERY', 'From up here you can see everything', 'The map has filled in. Press M to look at it.'); }
-        else { P.mode = 'walk'; const a2 = P.climb.a0; P.x = T.x + Math.cos(a2) * 2.2; P.z = T.z + Math.sin(a2) * 2.2; if (!walk.ok(P.x, P.z)) { P.x = T.x - 2.2; P.z = T.z + 0.6; } P.y = walk.heightAt(P.x, P.z); }
+        else { P.mode = 'walk'; P.pitch = -0.04; }
+        updateTowerControls();
       }
       return;
     }

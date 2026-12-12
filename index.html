@@ -36,7 +36,7 @@
   #tip { position: fixed; z-index: 11; pointer-events: none; background: var(--cream); color: var(--navy); font-weight: 800; font-size: 13.5px; padding: 6px 12px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.25); white-space: nowrap; }
   #tip i { font-style: normal; font-weight: 600; color: #6a5a3a; margin-left: 6px; }
   #hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9; background: rgba(17, 40, 74, .78); color: var(--cream); border-radius: 999px; padding: 10px 18px; font-size: 13.5px; font-weight: 700; transition: opacity 1s; pointer-events: none; text-align: center; max-width: 94vw; }
-  #climbDown { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 9; background: var(--gold); color: var(--navy); }
+  #climbUp, #climbDown { display: block; margin-top: 6px; padding: 0 12px; background: #ffe5ab; color: var(--navy); }
   .credit { position: fixed; left: 12px; bottom: 10px; z-index: 8; font-size: 11px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px rgba(0,0,0,.5); }
   .credit a { color: inherit; }
 
@@ -123,7 +123,10 @@
 <canvas id="c" tabindex="0" aria-label="A walkable 3D island. Use the guidebook (G) to reach every exhibit by list."></canvas>
 
 <div id="hud" hidden>
-  <div class="where"><b id="here">The Landing</b><span id="tally">0 of 9 places found</span></div>
+  <div class="where"><b id="here">The Landing</b><span id="tally">0 of 9 places found</span>
+    <button id="climbUp" type="button" hidden>Climb the lighthouse</button>
+    <button id="climbDown" type="button" hidden>Climb back down</button>
+  </div>
   <div class="tools">
     <button id="bookBtn" aria-keyshortcuts="G">Guidebook</button>
     <button id="mapBtn" aria-keyshortcuts="M">Map</button>
@@ -153,7 +156,6 @@
   </div>
 </aside>
 <p id="guideAnnouncement" class="guide-sr" aria-live="polite" aria-atomic="true"></p>
-<button id="climbDown" hidden>Climb back down</button>
 <div class="credit">Lagoon, stone and water by <a href="https://iamtechartist.com/">Techartist</a> (MIT licence) · apps and games by Paul Hendrie</div>
 
 <div id="card" class="ov" hidden>
