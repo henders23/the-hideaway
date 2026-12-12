@@ -134,15 +134,25 @@
 <div id="toast" aria-live="polite"><div class="in"><small id="toastK">YOU FOUND</small><b id="toastT"></b><span id="toastS"></span></div></div>
 <div id="tip" hidden></div>
 <div id="hint" hidden>Walk with W A S D or click the ground · drag to look · G for the guidebook</div>
-<aside id="welcomeDock" aria-label="Welcome from Paul" hidden>
-  <div>
-    <span class="dock-signer">Paul · The Landing</span>
-    <strong>Welcome to the lagoon!</strong>
-    <p>The Cove is just across the stepping stones.</p>
-    <button type="button" id="welcomeGo">Go to the Cove <span aria-hidden="true">↗</span></button>
+<aside id="islandGuide" aria-label="Paul, island guide" data-state="idle" hidden>
+  <div id="guidePortrait" class="guide-portrait" aria-hidden="true">
+    <img class="guide-point" src="./guide/guide-hud-point.webp" alt="" width="450" height="415">
+    <img class="guide-wave guide-wave-base" src="./guide/guide-hud-wave.webp" alt="" width="450" height="415">
+    <img class="guide-wave guide-wave-hand" src="./guide/guide-hud-wave.webp" alt="" width="450" height="415">
   </div>
-  <button type="button" id="welcomeDismiss" aria-label="Dismiss welcome">×</button>
+  <div class="guide-controls">
+    <section id="guideBubble" aria-labelledby="guideTitle" hidden>
+      <div class="guide-copy">
+        <p id="guideKicker"></p>
+        <h2 id="guideTitle"></h2>
+        <p id="guideText"></p>
+        <button type="button" id="guideAction" hidden></button>
+      </div>
+    </section>
+    <button type="button" id="guideToggle" aria-controls="guidePortrait guideBubble" aria-expanded="false">Hide guide</button>
+  </div>
 </aside>
+<p id="guideAnnouncement" class="guide-sr" aria-live="polite" aria-atomic="true"></p>
 <button id="climbDown" hidden>Climb back down</button>
 <div class="credit">Lagoon, stone and water by <a href="https://iamtechartist.com/">Techartist</a> (MIT licence) · apps and games by Paul Hendrie</div>
 

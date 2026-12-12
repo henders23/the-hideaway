@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loader } from './loader.js';
-import { HOST_SPOT, makeLandingHost } from './landing-host.js';
+import { makeCueIndex, pickGuideCue, mountIslandGuide } from './context-guide.js';
+import './context-guide.css';
 import { makeSound } from './sound.js';
 import { makeWaves } from './waves.js';
 import { makeSky, makeClouds, makeEnvironment } from './sky.js';
@@ -50,8 +51,6 @@ async function start() {
   await document.fonts.load('40px Marcellus').catch(() => {}); await document.fonts.load('700 20px Manrope').catch(() => {});
   const ex = makeExhibits({ scene, L, ITEMS, AREAS, POSTS, waves });
   const walk = makeWalk(L);
-  const host = makeLandingHost({ groundY: walk.heightAt(HOST_SPOT.x, HOST_SPOT.z), pavilion: L.main, camera, reducedMotion: RM });
-  scene.add(host.root);
   loader.progress(0.92);
   const sound = makeSound({ camera, layout: L, fallFoot: life.fall.foot || null, fallHeight: ((L.islets || []).find((q) => q.fall) || {}).H || 0 });
   await new Promise((r) => setTimeout(r, 30)); sound.prepare();
@@ -175,8 +174,8 @@ async function start() {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   addEventListener('blur', () => { keys.clear(); ptrs.clear(); });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if (overlay) closeOverlay(); else if (!dock.hidden) dismissDock(); return; }
-    if (overlay || !entered || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { if (overlay) closeOverlay(); else guide.collapse(true); return; }
+    if (overlay || !entered || e.metaKey || e.ctrlKey || e.altKey || e.target?.closest?.('#islandGuide')) return;
     const k = e.key.toLowerCase();
     if (k === 'm') { openMap(); return; } if (k === 'g') { openBook(); return; }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { keys.add(k); P.route = null; P.fly = null; marker.visible = false; hintOff(); if (k.startsWith('arrow')) e.preventDefault(); }
@@ -185,8 +184,8 @@ async function start() {
 
   // ---- overlays ----
   let overlay = null;
-  function show(id) { overlay = id; $('#' + id).hidden = false; keys.clear(); $('#tip').hidden = true; $('#' + id + ' .x').focus(); }
-  function closeOverlay() { if (!overlay) return; $('#' + overlay).hidden = true; overlay = null; canvas.focus(); }
+  function show(id) { overlay = id; guide.setModal(true); $('#' + id).hidden = false; keys.clear(); $('#tip').hidden = true; $('#' + id + ' .x').focus(); }
+  function closeOverlay() { if (!overlay) return; $('#' + overlay).hidden = true; overlay = null; guide.setModal(false); canvas.focus(); }
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeOverlay));
   document.querySelectorAll('.ov').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o) closeOverlay(); }));
   function openCard(h) {
@@ -238,7 +237,7 @@ async function start() {
     let s = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Map of the island"><rect width="${VW}" height="${VH}" fill="#7fd2d9"/>`;
     for (const I of L.islets) if (I.kind !== 'boulder') s += I.kind === 'arch' ? `<rect x="${MX(I.x - I.span - I.R)}" y="${MZ(I.z - I.R)}" width="${(2 * I.span + 2 * I.R) * 4.2}" height="${2 * I.R * 4.2}" rx="${I.R * 4.2}" fill="#d9c7a2" stroke="#9b8558"/>` : `<circle cx="${MX(I.x)}" cy="${MZ(I.z)}" r="${I.R * 4.2}" fill="#d9c7a2" stroke="#9b8558"/><circle cx="${MX(I.x)}" cy="${MZ(I.z)}" r="${I.R * 2.8}" fill="#7fa65a" opacity=".7"/>`;
     for (const C of L.caves) s += `<polyline points="${C.nodes.map((n) => MX(n[0]) + ',' + MZ(n[1])).join(' ')}" fill="none" stroke="#b39a6c" stroke-width="${(C.thick + 2) * 4.2}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${C.nodes.map((n) => MX(n[0]) + ',' + MZ(n[1])).join(' ')}" fill="none" stroke="#4a3a28" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round"/>`;
-    for (const pts of Object.values(L.stones)) s += `<polyline points="${pts.map((p) => MX(p[0]) + ',' + MZ(p[1])).join(' ')}" fill="none" stroke="#fff8e8" stroke-width="5" stroke-dasharray="1 8" stroke-linecap="round"/>`;
+    for (const pts of Object.values(L.stones)) s += `<polyline points="${pts.map((p) => MX(p[0]) + ',' + MZ(p[1])).join(' ')}" fill="none" stroke="#f2dcae" stroke-width="4" stroke-linecap="round" stroke-linecap="round"/>`;
     const deck = (x, z, r) => `<circle cx="${MX(x)}" cy="${MZ(z)}" r="${r * 4.2}" fill="#fff8e8" stroke="#d8a640" stroke-width="3"/>`;
     for (const [a, b] of [['main', 'p1'], ['p1', 'tower'], ['tower', 'p2']]) s += `<line x1="${MX(L[a].x)}" y1="${MZ(L[a].z)}" x2="${MX(L[b].x)}" y2="${MZ(L[b].z)}" stroke="#fff8e8" stroke-width="10"/>`;
     for (const n of ['main', 'p1', 'tower', 'p2', 'p3']) s += deck(L[n].x, L[n].z, L[n].rTop);
@@ -260,23 +259,31 @@ async function start() {
   function tally() { $('#tally').textContent = tallyText(); }
   let toastTimer = 0;
   function toast(kicker, title, sub) { $('#toastK').textContent = kicker; $('#toastT').textContent = title; $('#toastS').textContent = sub; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 4200); }
-  const dock = $('#welcomeDock');
-  const dockKey = 'hideaway.dockWelcomeDismissed';
-  let dockDismissed = false;
-  try { dockDismissed = sessionStorage.getItem(dockKey) === 'yes'; } catch { /* storage is optional */ }
-  function dismissDock(focus = true) {
-    dock.hidden = true; dockDismissed = true;
-    try { sessionStorage.setItem(dockKey, 'yes'); } catch { /* storage is optional */ }
-    if (focus) canvas.focus();
+  const guide = mountIslandGuide({
+    get: id => document.getElementById(id), focusCanvas: () => canvas.focus(),
+    visitCove: () => goArea('cove'), openExhibit: openCard, reducedMotion: RM,
+  });
+  const cueIndex = makeCueIndex(L, ITEMS, AREAS, POSTS, areaAt);
+  const guideForward = new THREE.Vector3(), guideDirection = new THREE.Vector3(), guideRay = new THREE.Raycaster();
+  // Raycast only baked opaque rock and building surfaces, not transparent glass, water or foliage.
+  const guideBlockers = Object.entries(world.parts)
+    .filter(([name, mesh]) => /^rock/i.test(name) || mesh.material === world.stone)
+    .map(([, mesh]) => mesh);
+  const guideHits = [];
+  function guideSees(at) {
+    guideDirection.set(at.x, at.y, at.z).sub(camera.position);
+    const distance = guideDirection.length();
+    if (distance <= .51 || !guideBlockers.length) return true;
+    guideRay.set(camera.position, guideDirection.multiplyScalar(1 / distance));
+    guideRay.near = .12; guideRay.far = distance - .27;
+    guideHits.length = 0;
+    return guideRay.intersectObjects(guideBlockers, false, guideHits).length === 0;
   }
-  $('#welcomeDismiss').addEventListener('click', () => dismissDock());
-  $('#welcomeGo').addEventListener('click', () => { dismissDock(); goArea('cove'); });
   let here = null;
   function checkArea() {
     const id = P.mode === 'top' ? 'lighthouse' : areaAt(P.x, P.z);
     if (id && id !== here) {
       here = id; $('#here').textContent = AREAS[id].name;
-      if (id !== 'landing' && !dock.hidden) dismissDock(false);
       if (!state.found.has(id)) { state.found.add(id); save(); tally(); ex.setFound(state.found); toast('YOU FOUND', AREAS[id].name, AREAS[id].kind + (AREAS[id].count ? ' · ' + AREAS[id].count + ' to see' : '')); }
     }
   }
@@ -285,7 +292,7 @@ async function start() {
   // ---- the loop ----
   const timer = new THREE.Timer(); timer.connect(document);
   const hide = [sea.floor, sea.surface, sky.dome, clouds, barSand, ...world.hideInMirror];
-  let frames = 0, tPrev = 0, entered = false, last = 0, areaClock = 0;
+  let frames = 0, tPrev = 0, entered = false, last = 0, areaClock = 0, guideClock = 0;
   const hint = $('#hint'); let hintShown = false;
   function hintOff() { hint.style.opacity = 0; }
   function frame(ts) {
@@ -295,7 +302,20 @@ async function start() {
     if (entered && !overlay) move(dt, t);
     const bob = !RM && P.mode === 'walk' && (keys.size || P.route) ? Math.sin(t * 8.5) * 0.025 : 0;
     camera.position.set(P.x, P.y + EYE + bob, P.z); camera.rotation.set(-P.pitch, P.yaw, 0); camera.updateMatrixWorld();
-    if (entered) { host.update(t); sound.update(t); if ((areaClock += dt) > 0.25) { areaClock = 0; checkArea(); } }
+    if (entered) {
+      sound.update(t);
+      if ((areaClock += dt) > .25) { areaClock = 0; checkArea(); }
+      if ((guideClock += dt) > .17) {
+        guideClock = 0;
+        const area = areaAt(P.x, P.z);
+        let cue = null;
+        if (guide.active && !P.fly && P.mode === 'walk') {
+          camera.getWorldDirection(guideForward);
+          cue = pickGuideCue(cueIndex, { area, eye: camera.position, forward: guideForward, visible: guideSees, holding: guide.holding });
+        }
+        guide.update(t, area, cue);
+      }
+    }
     waves.update(t); life.update(t, dt, camera); world.update(t, camera); ex.update(t);
     clouds.userData.update(t); sea.shared.uPanoRot.value = cloudRing.state.drift;
     { let on = 0; for (const q of sea.shared.uRip.value) if (q.w > 0 && t - q.z < 6.5 && t >= q.z) on = 1; sea.shared.uRipOn.value = on; }
@@ -305,8 +325,7 @@ async function start() {
     if (marker.visible) marker.rotation.z += dt * 1.5;
     if (frames === 3) loader.ready((withSound) => {
       sound.setMuted(!withSound); showSound(); if (withSound) playMusic(); else { musicOn = false; showMusic(); } entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
-      host.start(timer.getElapsed());
-      if (!dockDismissed) dock.hidden = false;
+      guide.begin(timer.getElapsed());
       canvas.focus(); checkArea();
     });
   }
