@@ -16,12 +16,13 @@
   pointer-events:none; transform-origin:45% 96%; transition:opacity .19s ease-out;
 }
 .guide-wave { opacity:0; }
-.guide-wave-base { clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 42%,26.2% 42%,26.2% 15%,0 15%); }
-.guide-wave-hand { clip-path:inset(15% 73.8% 54% 0); transform-origin:10.6% 42%; }
+/* Cut back to the sleeve seam so the whole raised arm can move underneath it. */
+.guide-wave-base { z-index:1; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 73%,22% 73%,24% 67%,26% 59%,27% 53%,25.5% 47%,24.5% 44%,24.5% 16%,0 16%); }
+.guide-wave-arm { z-index:0; clip-path:polygon(0 14%,24.5% 14%,24.5% 44%,28% 46%,29% 50%,29.2% 55%,28.6% 60%,27.4% 64%,25.6% 68%,23.5% 73%,0 73%); transform-origin:26% 54%; }
 #islandGuide.is-waving .guide-wave { opacity:1; }
-#islandGuide.is-waving .guide-wave-hand { animation:guide-hello 1.48s ease-in-out 1; }
+#islandGuide.is-waving .guide-wave-arm { animation:guide-hello 1.48s ease-in-out 1; }
 #islandGuide.is-waving .guide-point { opacity:0; }
-@keyframes guide-hello { 0%,100% { transform:rotate(0); } 18%,55% { transform:rotate(-13deg); } 36%,74% { transform:rotate(13deg); } }
+@keyframes guide-hello { 0%,100% { transform:rotate(0); } 18%,55% { transform:rotate(-12deg); } 36%,74% { transform:rotate(12deg); } }
 
 .guide-controls { flex:1 1 auto; min-width:0; display:grid; justify-items:start; align-items:end; gap:5px; padding-bottom:7px; }
 #guideBubble {
