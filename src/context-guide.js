@@ -70,7 +70,7 @@ export function pickGuideCue(index, { area, eye, forward, visible = () => true, 
 }
 
 export const WELCOME = { id: 'welcome', kind: 'welcome', kicker: 'Paul · Island guide',
-  title: 'Welcome to the lagoon!', text: 'Click or tap the ground to walk. The stone path leads to the Cove and its language and literacy exhibits.' };
+  title: 'Welcome to the lagoon!', text: 'Click or tap the path, or use WASD or the arrow keys to move. Drag to look. Turn Sound or Music off at the top right.' };
 
 export function createGuideTimeline(onChange) {
   let current = null, pending = null, since = 0, lostAt = null, changedAt = -100, opened = null;
