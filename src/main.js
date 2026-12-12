@@ -55,14 +55,30 @@ async function start() {
   const sound = makeSound({ camera, layout: L, fallFoot: life.fall.foot || null, fallHeight: ((L.islets || []).find((q) => q.fall) || {}).H || 0 });
   await new Promise((r) => setTimeout(r, 30)); sound.prepare();
   const snd = $('#snd'), showSound = () => { snd.setAttribute('aria-pressed', String(!sound.muted)); snd.textContent = sound.muted ? 'Sound off' : 'Sound on'; };
-  snd.addEventListener('click', () => { sound.setMuted(!sound.muted); showSound(); });
+  const soundKey = 'hideaway.sound';
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch { /* storage is optional */ }
+  snd.addEventListener('click', () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(soundKey, soundOn ? 'on' : 'off'); } catch { /* storage is optional */ }
+    sound.setMuted(!soundOn); showSound();
+  });
   // Background music: "Discovery in the Deep", quiet, looping, remembered on/off.
   const music = new Audio('music/discovery-in-the-deep.mp3'); music.loop = true; music.preload = 'none'; music.volume = 0;
   const MUSIC_VOL = 0.22; let musicOn = true, fadeT = 0;
   try { musicOn = localStorage.getItem('hideaway.music') !== 'off'; } catch (e) {}
   const mus = $('#mus'), showMusic = () => { mus.setAttribute('aria-pressed', String(musicOn)); mus.textContent = musicOn ? 'Music on' : 'Music off'; };
   const fadeMusic = (to) => { clearInterval(fadeT); fadeT = setInterval(() => { const v = music.volume + Math.sign(to - music.volume) * 0.01; if (Math.abs(to - music.volume) <= 0.011) { music.volume = to; clearInterval(fadeT); if (!to) music.pause(); } else music.volume = Math.max(0, Math.min(1, v)); }, 60); };
-  const playMusic = () => { if (!musicOn) return; music.play().then(() => fadeMusic(MUSIC_VOL)).catch(() => {}); };
+  const playMusic = () => { if (!musicOn) return; music.play().then(() => { if (musicOn) fadeMusic(MUSIC_VOL); else music.pause(); }).catch(() => {}); };
+  // If a long scene load outlasted the browser's entry gesture, retry from the
+  // first real movement interaction without overriding either saved mute choice.
+  function unlockEntryAudio(event) {
+    if (!event.isTrusted || !entered || event.target?.closest?.('button, a, input, select, textarea')) return;
+    window.removeEventListener('pointerdown', unlockEntryAudio, true);
+    window.removeEventListener('keydown', unlockEntryAudio, true);
+    if (soundOn) { sound.setMuted(false); showSound(); }
+    if (musicOn && music.paused) playMusic();
+  }
   mus.addEventListener('click', () => { musicOn = !musicOn; try { localStorage.setItem('hideaway.music', musicOn ? 'on' : 'off'); } catch (e) {} showMusic(); if (musicOn) playMusic(); else fadeMusic(0); });
   showMusic();
   const post = makePost(renderer), grade = post.grade; grade.uniforms.uSat.value = 1.08; grade.uniforms.uBloom.value = 0.36;
@@ -324,7 +340,11 @@ async function start() {
     frames++;
     if (marker.visible) marker.rotation.z += dt * 1.5;
     if (frames === 3) loader.ready((withSound) => {
-      sound.setMuted(!withSound); showSound(); if (withSound) playMusic(); else { musicOn = false; showMusic(); } entered = true; $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
+      soundOn = withSound && soundOn; musicOn = withSound && musicOn;
+      entered = true; sound.setMuted(!soundOn); showSound(); showMusic(); playMusic();
+      window.addEventListener('pointerdown', unlockEntryAudio, true);
+      window.addEventListener('keydown', unlockEntryAudio, true);
+      $('#hud').hidden = false; hint.hidden = false; setTimeout(hintOff, 12000);
       guide.begin(timer.getElapsed());
       canvas.focus(); checkArea();
     });
