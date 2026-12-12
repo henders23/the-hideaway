@@ -9,6 +9,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { SKY_GLSL } from './sky.js';
 import { RIPPLE_GLSL } from './sea.js';
 import { TILE } from './waves.js';
+import { makeCausewayGeometry } from './causeways.js';
+import L from './layout.json';
 
 const BEND = /* glsl */ `
   // where a point under the water appears: same spot on the map, raised to the depth the bent sight line gives it
@@ -139,6 +141,13 @@ export async function loadWorld({ scene, sea, onProgress = () => {}, skip = fals
   });
   for (const o of out.boats) o.removeFromParent();
   out.group.add(gltf.scene);
+  // Route stone stays independent of the baked landscape, but shares its
+  // wet-line, grain, refraction, and optional mirror pass.
+  const pathStone = stoneMaterial(sea, lightTex, { ...meta, vegScale: 1 }, true);
+  const paths = new THREE.Mesh(makeCausewayGeometry(L), pathStone);
+  paths.name = 'limestone_causeways';
+  paths.layers.enable(1);
+  out.group.add(paths);
   out.stone = stone; out.tree = tree; out.meta = meta;
   out.update = (t) => { tree.uniforms.uSway.value = t; };
   return out;
