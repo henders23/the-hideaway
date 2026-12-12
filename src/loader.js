@@ -12,7 +12,7 @@ export const loader = {
   fail() { window.dispatchEvent(new Event('hideaway:unavailable')); },
   ready(onEnter) {
     try {
-      onEnter(false); // Guests can opt into sound/music inside the island.
+      onEnter(true); // Entry defaults to audio on; the island respects saved mute choices.
       window.dispatchEvent(new Event('hideaway:entered'));
       const root = el();
       if (root) {
