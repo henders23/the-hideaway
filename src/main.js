@@ -276,7 +276,7 @@ async function start() {
   $('#bookBtn').addEventListener('click', () => entered && openBook());
 
   // the map: drawn from the layout; only what has been found (or seen from the lighthouse) is named
-  const MX = (x) => (x + 62) * 4.2, MZ = (z) => (z + 152) * 4.2, VW = (116 + 62) * 4.2, VH = (52 + 152) * 4.2;
+  const MX = (x) => (x + 62) * 4.2, MZ = (z) => (z + 152) * 4.2, VW = (130 + 62) * 4.2, VH = (52 + 152) * 4.2;
   function openMap() {
     const all = state.revealed, f = (id) => state.found.has(id) || all;
     let s = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Map of the island"><rect width="${VW}" height="${VH}" fill="#7fd2d9"/>`;
