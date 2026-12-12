@@ -50,7 +50,7 @@ async function start() {
   await document.fonts.load('40px Marcellus').catch(() => {}); await document.fonts.load('700 20px Manrope').catch(() => {});
   const ex = makeExhibits({ scene, L, ITEMS, AREAS, POSTS, waves });
   const walk = makeWalk(L);
-  const host = makeLandingHost({ groundY: walk.heightAt(HOST_SPOT.x, HOST_SPOT.z), spawn: L.start, pavilion: L.main, reducedMotion: RM });
+  const host = makeLandingHost({ groundY: walk.heightAt(HOST_SPOT.x, HOST_SPOT.z), pavilion: L.main, camera, reducedMotion: RM });
   scene.add(host.root);
   loader.progress(0.92);
   const sound = makeSound({ camera, layout: L, fallFoot: life.fall.foot || null, fallHeight: ((L.islets || []).find((q) => q.fall) || {}).H || 0 });
