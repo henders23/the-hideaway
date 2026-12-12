@@ -210,14 +210,44 @@ export const ITEMS = {
   "img": "ex/g-banners-of-caldris.jpg",
   "kind": "game"
  },
- "grotto9": {
+ "multi0": {
   "id": "g-feature-creep",
-  "area": "grotto",
+  "area": "multiplayer",
   "title": "Feature Creep",
   "tag": "Reading · Multiplayer",
   "desc": "Up to four players race through an academic essay a paragraph at a time, clicking hedges, thesis statements, sources and planted errors before the clock runs out, then review everyone's finds and blind spots.",
   "url": "https://featurecreep.onrender.com",
   "img": "ex/g-feature-creep.jpg",
+  "kind": "game"
+ },
+ "multi1": {
+  "id": "g-liability-grid",
+  "area": "multiplayer",
+  "title": "Liability Grid",
+  "tag": "Law · Multiplayer",
+  "desc": "Compete for connected tiles on a shared board. Test negligence scenarios for duty of care, breach, causation and damage before you can claim a square.",
+  "url": "https://knowledge-grid.onrender.com/",
+  "img": "ex/g-liability-grid.jpg",
+  "kind": "game"
+ },
+ "multi2": {
+  "id": "g-imposter",
+  "title": "Imposter",
+  "tag": "Writing · Multiplayer",
+  "desc": "Write a timed opening, then try to spot the published texts and guess who wrote the other entries.",
+  "url": "https://imposter-jf0b.onrender.com/",
+  "img": "ex/g-imposter.jpg",
+  "area": "multiplayer",
+  "kind": "game"
+ },
+ "multi3": {
+  "id": "g-upgrade",
+  "title": "Upgrade",
+  "tag": "Revision · Multiplayer",
+  "desc": "Revise the same AI-generated draft as your friends, then vote blind on the results, with the untouched original mixed in.",
+  "url": "https://upgrade-c7mj.onrender.com/",
+  "img": "ex/g-upgrade.jpg",
+  "area": "multiplayer",
   "kind": "game"
  },
  "workshop0": {
@@ -228,16 +258,6 @@ export const ITEMS = {
   "desc": "A mercenary-company campaign on a hard frontier. Players pick an origin, march between seven towns managing wages, food and a rising threat, take contracts and fight deterministic 6-versus-6 hex battles where wounds, armour and deaths carry over.",
   "url": null,
   "img": "ex/g-iron-price.jpg",
-  "kind": "game"
- },
- "workshop1": {
-  "id": "g-liability-grid",
-  "area": "workshop",
-  "title": "Liability Grid",
-  "tag": "Law · Multiplayer",
-  "desc": "Students share a 6×6 board and claim tiles by judging a negligence fact pattern on duty, breach, causation and damages. All four must be right, and each new tile must touch one they already hold.",
-  "url": null,
-  "img": "ex/g-liability-grid.jpg",
   "kind": "game"
  },
  "workshop2": {

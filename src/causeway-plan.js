@@ -14,6 +14,7 @@ const DECK_WIDTH = 2.46; // accessible-width clear top, narrower at old openings
 
 export function causewayRoutes(layout) {
   return Object.entries(layout.stones).map(([id, path]) => {
+    if (id === 'multiplayer' && layout.multiplayer) return { id, nodes: layout.multiplayer.bridge };
     const [head, tail] = LANDINGS[id];
     const y = layout.stoneTop + DECK_LIFT;
     return { id, nodes: [[...head, 1.30], ...path.map(([x,z]) => [x,z,y,DECK_WIDTH]), [...tail, 1.30]] };

@@ -94,6 +94,29 @@ export function makeCausewayGeometry(layout) {
       quad(...(flip?cap.reverse():cap),LIME.masonry);
     }
   }
+  if (layout.multiplayer) {
+    // Flat cap and limestone tiers on the west foot of the existing stack.
+    // This intentionally overlays only the terrace; the baked rock remains as it was.
+    const { x, z, r, deck } = layout.multiplayer;
+    const count = 48, rings = [0, .30, .57, .80, .94, 1];
+    const point = (a, radius, y, overhang = 0) => [
+      x + Math.cos(a) * (r * radius + overhang), y, z + Math.sin(a) * (r * radius + overhang),
+    ];
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count, b = (i + 1) * Math.PI * 2 / count;
+      for (let j = 1; j < rings.length; j++) {
+        const inner = rings[j - 1], outer = rings[j];
+        const palette = j === rings.length - 1 ? LIME.coping : LIME.paving;
+        quad(point(a,inner,deck),point(b,inner,deck),point(b,outer,deck),point(a,outer,deck),palette,grain(i,j,2),.075);
+      }
+      const courses = [[deck,deck - .18,0,.06,LIME.coping],[deck - .18,.015,.06,.20,LIME.masonry],
+        [.015,-.14,.20,.28,LIME.damp],[-.14,-(layout.pad + .35),.28,.35,LIME.footing]];
+      for (let j = 0; j < courses.length; j++) {
+        const [top,bottom,out1,out2,palette] = courses[j];
+        quad(point(a,1,top,out1),point(b,1,top,out1),point(b,1,bottom,out2),point(a,1,bottom,out2),palette,grain(i,j,7),.12);
+      }
+    }
+  }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(data.pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(data.color,4));

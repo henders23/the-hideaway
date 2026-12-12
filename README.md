@@ -8,6 +8,7 @@ A walkable island of learning apps and games by Paul Hendrie. Step ashore at the
 - **The Lighthouse**: climb it and the map fills in
 - **The Causeway**: apps across the disciplines, on stone tablets running north to the arch
 - **The Grotto**: browser games glowing in a cave beside the waterfall
+- **Multiplayer Island**: cross the stone bridge from the far pavilion for room-code games including Feature Creep, Liability Grid, Imposter and Upgrade
 - **The Hidden Lagoon**: coaching and tools for staff, in floating lanterns
 - **The Smugglers' Tunnel and the Workshop**: games still being made
 

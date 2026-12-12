@@ -24,6 +24,13 @@ L['stones'] = {
   "toP3": [[67.2, -107.6], [74.5, -110.6]],
   "causeway": [[77.5, -108.2], [77.0, -96.0], [76.0, -84.0], [76.0, -74.0], [77.0, -62.0], [79.0, -48.0], [80.8, -34.0], [82.2, -16.0]],
 }
+# A new terrace at the west foot of the previously unused eastern stack.
+# Reuse the far pavilion's existing open Causeway exit; the new route forks beyond its rail.
+L['multiplayer'] = {"x": 97.6, "z": 24.0, "r": 6.35, "deck": 1.30, "stack": "east", "bridge": [
+  [82.2, -16.0, 0.414, 2.30], [84.35, -18.25, 0.53, 2.65], [88.1, -18.35, 0.80, 2.75],
+  [92.3, -14.9, 1.22, 2.7], [94.8, -4.2, 1.29, 2.65], [97.3, 10.3, 1.29, 2.65],
+  [97.2, 19.35, 1.27, 2.35],
+]}
 L['caves'] = [
   {"name": "tunnel", "thick": 2.6, "nodes": [[-30.8, -26.0, 1.7, 2.8], [-33.0, -37.0, 1.6, 2.6], [-31.0, -46.0, 1.7, 2.7],
      [-28.6, -52.0, 3.8, 3.8], [-25.6, -56.5, 4.3, 4.2], [-22.0, -59.8, 3.6, 3.8], [-17.0, -62.4, 1.7, 2.7], [-12.6, -63.6, 1.8, 2.9]]},
@@ -48,6 +55,7 @@ S = lambda a, b, w: walk["segs"].append([a[0], a[1], a[2], b[0], b[1], b[2], w])
 D(5, 40, 3.0, 0.9)                               # landing
 D(0, 0, 7.0, 1.3)                                # main deck
 D(35, -17, 3.25, 1.3); D(60, -24, 2.7, 1.3); D(83, -12, 3.25, 1.3); D(78, -112, 3.25, 1.3)
+D(L['multiplayer']['x'], L['multiplayer']['z'], L['multiplayer']['r'] - .16, L['multiplayer']['deck'])
 D(22, -64, 2.85, 0.6)                            # waterfall view
 # bridges (humped), from deck edge to deck edge
 def bridge(a, b, ra, rb, w=2.0):
@@ -73,6 +81,8 @@ for name, pts in L['stones'].items():
     if name == 'causeway': S((77.6, -109.0, 1.3), (pts[0][0], pts[0][1], STONE_TOP), 1.3); S((pts[-1][0], pts[-1][1], STONE_TOP), (82.6, -14.6, 1.3), 1.3)
 S((-30.6, -25.0, STONE_TOP), (-30.8, -26.0, 0.25), 1.3); S((-12.6, -63.6, 0.25), (-11.6, -63.6, STONE_TOP), 1.3)
 S((36.4, -69.6, STONE_TOP), (38.2, -70.0, 0.25), 1.3); S((65.6, -106.0, 0.25), (67.2, -107.6, STONE_TOP), 1.3)
+# The multiplayer route defines its own matched render/walk heights, not legacy capsules.
+L['stones']['multiplayer'] = [[x, z] for x, z, y, w in L['multiplayer']['bridge']]
 # cave floors: a run of discs along the spine, each the width of the passage there
 for C in L['caves']:
     N = C['nodes']
@@ -129,6 +139,7 @@ for k in range(10):
     side = 1 if k < 5 else -1; q = (k % 5 - 2) * 2.3
     x, z, w, ux, uz = cave_at(grot, s0 + q); off = w - 1.15
     px, pz = x + uz * off * side, z - ux * off * side
+    if k == 9: continue  # Feature Creep moved to the multiplayer terrace.
     EX.append({"slot": "grotto%d" % k, "x": round(px, 2), "z": round(pz, 2), "y": 0.25, "yaw": round(face(px, pz, x, z), 3), "kind": "cabinet", "view": 2.6})
     walk["obst"].append([round(px, 2), round(pz, 2), 0.95])
 tun = L['caves'][0]; N = tun['nodes']
@@ -136,8 +147,17 @@ s0 = sum(math.hypot(N[i + 1][0] - N[i][0], N[i + 1][1] - N[i][1]) for i in range
 for k, (q, side) in enumerate(((-1.6, 1), (1.6, 1), (0.0, -1))):
     x, z, w, ux, uz = cave_at(tun, s0 + q); off = w - 1.15
     px, pz = x + uz * off * side, z - ux * off * side
+    if k == 1: continue  # Liability Grid now has a live multiplayer deployment.
     EX.append({"slot": "workshop%d" % k, "x": round(px, 2), "z": round(pz, 2), "y": 0.25, "yaw": round(face(px, pz, x, z), 3), "kind": "cabinet", "view": 2.6})
     walk["obst"].append([round(px, 2), round(pz, 2), 0.95])
+# Arcade cabinets are set back from the walking line, facing the middle of the terrace.
+for k, (x,z,tx,tz) in enumerate(((99.7,21.7,96.5,22.6), (98.5,25.25,95.1,23.3), (97.12,28.1,96.2,24.25), (94.3,26.55,96.0,23.9))):
+    EX.append({"slot": "multi%d" % k, "x": x, "z": z, "y": L['multiplayer']['deck'],
+               "yaw": round(face(x,z,tx,tz),3), "kind": "cabinet", "view": 2.7})
+    walk["obst"].append([x,z,0.85])
+# Prevent cutting into the baked stack next to the terrace without altering the stack.
+east = next(I for I in L['islets'] if I['name'] == L['multiplayer']['stack'])
+walk["obst"].append([east['x'], east['z'], east['R'] + .28])
 # the Hidden Lagoon: lanterns floating off the small pavilion
 for k, deg in enumerate((40, 90, 140)):
     a = math.radians(deg); x, z = 78 + 7.2 * math.cos(a), -112 - 7.2 * math.sin(a)
@@ -152,6 +172,8 @@ L['guides'] = [
   {"id": "post-p1", "kind": "post", "x": 36.2, "z": -14.6, "y": 1.3},
   {"id": "lighthouse", "kind": "board", "x": 61.6, "z": -21.8, "y": 1.3, "yaw": round(face(61.6, -21.8, 57, -22), 3)},
   {"id": "causeway", "kind": "board", "x": 84.9, "z": -15.0, "y": 1.3, "yaw": round(face(84.9, -15.0, 82, -20), 3)},
+  {"id": "post-multiplayer", "kind": "post", "x": 81.24, "z": -16.4, "y": 0.425},
+  {"id": "multiplayer", "kind": "board", "x": 93.45, "z": 22.25, "y": 1.3, "yaw": round(face(93.45,22.25,96.0,19.2),3)},
   {"id": "post-arch", "kind": "post", "x": 74.0, "z": -66.0, "y": 0.0},
   {"id": "falls", "kind": "board", "x": 20.2, "z": -62.6, "y": 0.6, "yaw": round(face(20.2, -62.6, 23, -66), 3)},
   {"id": "post-falls", "kind": "post", "x": 23.6, "z": -62.4, "y": 0.6},
@@ -164,6 +186,7 @@ for g in L['guides']: walk["obst"].append([g['x'], g['z'], 0.45])
 L['areas'] = [
   {"id": "landing", "x": 5, "z": 40, "r": 7}, {"id": "cove", "x": 0, "z": 0, "r": 12}, {"id": "lighthouse", "x": 50, "z": -20, "r": 20},
   {"id": "causeway", "x": 78, "z": -52, "r": 26}, {"id": "falls", "x": 22, "z": -62, "r": 9}, {"id": "grotto", "x": 50, "z": -88, "r": 16},
+  {"id": "multiplayer", "x": 97.6, "z": 24.0, "r": 8.0},
   {"id": "lagoon", "x": 76, "z": -112, "r": 18}, {"id": "tunnel", "x": -31, "z": -38, "r": 14}, {"id": "workshop", "x": -25, "z": -56, "r": 7},
 ]
 json.dump(L, open(os.path.join(ROOT, 'src', 'layout.json'), 'w'), indent=1)

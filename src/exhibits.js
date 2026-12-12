@@ -118,9 +118,9 @@ export function makeExhibits({ scene, L, ITEMS, AREAS, POSTS, waves }) {
       x.textAlign = 'center'; x.fillStyle = C.teal; x.font = '700 28px ' + SANS; x.fillText('WELCOME TO', w / 2, 100);
       x.fillStyle = C.ink; x.font = '78px ' + SERIF; x.fillText('The Hideaway', w / 2, 186);
       x.fillStyle = C.ink; x.font = '28px ' + SANS; wrap(x, 'Apps and games for learning, hidden round an island. Explore to find them all. Here is what you might find:', w * 0.8).forEach((l, i) => x.fillText(l, w / 2, 250 + i * 38));
-      const rows = ['cove', 'lighthouse', 'causeway', 'falls', 'grotto', 'lagoon', 'tunnel', 'workshop'];
+      const rows = ['cove', 'lighthouse', 'causeway', 'falls', 'grotto', 'multiplayer', 'lagoon', 'tunnel', 'workshop'];
       rows.forEach((id, i) => {
-        const A = AREAS[id], y = 400 + i * 80, f = found.has(id);
+        const A = AREAS[id], y = 398 + i * 69, f = found.has(id);
         x.textAlign = 'left'; x.fillStyle = f ? C.teal : C.gold; x.beginPath(); x.arc(110, y - 10, 16, 0, 7); x.fill();
         if (f) { x.strokeStyle = C.cream; x.lineWidth = 5; x.beginPath(); x.moveTo(102, y - 10); x.lineTo(108, y - 3); x.lineTo(119, y - 18); x.stroke(); }
         x.fillStyle = C.ink; x.font = '34px ' + SERIF; x.fillText(f ? A.name : 'Somewhere on the island', 145, y);

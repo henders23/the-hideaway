@@ -18,7 +18,7 @@ export function makeCueIndex(layout, items, areas, posts, areaAt) {
     });
   }
   for (const post of layout.guides) {
-    const arms = posts[post.id], area = areaAt(post.x, post.z);
+    const arms = posts[post.id], area = areaAt(post.x, post.z) || (post.id === 'post-multiplayer' ? 'open' : null);
     if (post.kind !== 'post' || !arms?.length || !area) continue;
     const at = { x: post.x, y: post.y + 1.8, z: post.z };
     (junctions[area] ??= []).push({ at, arms: arms.map((a, i) => ({
@@ -31,7 +31,6 @@ export function makeCueIndex(layout, items, areas, posts, areaAt) {
 }
 
 export function pickGuideCue(index, { area, eye, forward, visible = () => true, holding = null }) {
-  if (!area) return null;
   const ranked = [];
   for (const e of index.exhibits[area] || []) {
     const x = e.at.x - eye.x, y = e.at.y - eye.y, z = e.at.z - eye.z;
@@ -47,7 +46,7 @@ export function pickGuideCue(index, { area, eye, forward, visible = () => true, 
   for (const [, e] of ranked.slice(0, 3)) if (visible(e.at)) return e;
 
   const choices = [];
-  for (const p of index.junctions[area] || []) {
+  for (const p of [...(index.junctions[area] || []), ...(index.junctions.open || [])]) {
     const sx = p.at.x - eye.x, sz = p.at.z - eye.z, distance = Math.hypot(sx, sz);
     if (distance > POST_NEAR + (holding?.startsWith('path:') ? .5 : 0)) continue;
     const ahead = dot3(forward, sx, p.at.y - eye.y, sz);

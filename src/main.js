@@ -248,7 +248,7 @@ async function start() {
     const x = E.x + Math.sin(E.yaw) * E.view, z = E.z + Math.cos(E.yaw) * E.view;
     flyTo(x, z, E.yaw, () => openCard({ item: ITEMS[slot], slot }));
   }
-  const SPOT = { landing: [5, 38.5, 0, 0], cove: [1.4, 7.6], lighthouse: [56.4, -22.2], causeway: [82.2, -17.6, 79, -40], falls: [22, -62.4, 30, -80], grotto: [43.4, -78.4, 49.5, -87], lagoon: [77.4, -104.6, 78, -112], tunnel: [-29.8, -22.8, -32, -36], workshop: [-28.6, -52.2, -25.6, -56.5] };
+  const SPOT = { landing: [5, 38.5, 0, 0], cove: [1.4, 7.6], lighthouse: [56.4, -22.2], causeway: [82.2, -17.6, 79, -40], falls: [22, -62.4, 30, -80], grotto: [43.4, -78.4, 49.5, -87], lagoon: [77.4, -104.6, 78, -112], multiplayer: [96.55, 21.2, 99.3, 24], tunnel: [-29.8, -22.8, -32, -36], workshop: [-28.6, -52.2, -25.6, -56.5] };
   function goArea(id) {
     const s = SPOT[id], a = L.areas.find((q) => q.id === id), tx = s[2] ?? a.x, tz = s[3] ?? a.z;
     flyTo(s[0], s[1], Math.atan2(-(tx - s[0]), -(tz - s[1])));
@@ -287,6 +287,7 @@ async function start() {
     for (const [a, b] of [['main', 'p1'], ['p1', 'tower'], ['tower', 'p2']]) s += `<line x1="${MX(L[a].x)}" y1="${MZ(L[a].z)}" x2="${MX(L[b].x)}" y2="${MZ(L[b].z)}" stroke="#fff8e8" stroke-width="10"/>`;
     for (const n of ['main', 'p1', 'tower', 'p2', 'p3']) s += deck(L[n].x, L[n].z, L[n].rTop);
     for (const p of L.platforms) s += deck(p.x, p.z, p.R);
+    if (L.multiplayer) s += deck(L.multiplayer.x, L.multiplayer.z, L.multiplayer.r);
     // fog over the places not found
     for (const a of L.areas) if (!f(a.id)) s += `<circle cx="${MX(a.x)}" cy="${MZ(a.z)}" r="${a.r * 4.2 * 1.05}" fill="#eef6f7" opacity=".93"/><text x="${MX(a.x)}" y="${MZ(a.z) + 12}" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="40" fill="#7a8a99">?</text>`;
     for (const a of L.areas) if (f(a.id)) { const A = AREAS[a.id]; s += `<g class="area" data-id="${a.id}" tabindex="0" role="button" aria-label="Go to ${A.name.replace(/"/g, '')}"><circle class="zone" cx="${MX(a.x)}" cy="${MZ(a.z)}" r="${Math.min(a.r, 14) * 4.2}" fill="none" stroke="#168c8f" stroke-width="2" stroke-dasharray="6 5"/><text x="${MX(a.x)}" y="${MZ(a.z) - Math.min(a.r, 14) * 4.2 - 10}" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="24" fill="#11284a" stroke="#fbf6ea" stroke-width="5" paint-order="stroke">${A.name.replace(/</g, '')}</text><text x="${MX(a.x)}" y="${MZ(a.z) - Math.min(a.r, 14) * 4.2 + 12}" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="700" font-size="15" fill="#168c8f" stroke="#fbf6ea" stroke-width="4" paint-order="stroke">${A.kind.replace(/</g, '')}</text></g>`; }
